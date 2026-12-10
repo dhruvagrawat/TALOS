@@ -5,44 +5,85 @@ import { CITY } from './city.js';
 import { createVehicle, DIMS } from './car.js';
 
 // ======================================================================== signals
-const CYCLE = { green: 15, yellow: 3, allRed: 1.5 };
-const PERIOD = 2 * (CYCLE.green + CYCLE.yellow + CYCLE.allRed);
+// Actuated signals: each light keeps a minimum green, rests on its current phase,
+// and changes early when the car approaches on the red street (like a loop detector
+// or camera in the road). Without demand it still alternates on a max-green timer.
+const CYCLE = { minGreen: 7, maxGreen: 22, extendGreen: 35, yellow: 3, allRed: 1 };
+const DETECT_RANGE = 75; // m before the junction at which the approaching car is sensed
 
 /**
- * Fixed-time traffic signal controller. Each signalised intersection alternates
- * between the east-west (EW) and north-south (NS) phases with a random offset.
+ * Signal controller for every signalised intersection. Alternates between the
+ * east-west (EW) and north-south (NS) phases; see CYCLE for the timing rules.
  */
 export class Signals {
   constructor(city, rand) {
     this.city = city;
     this.nodes = [...city.graph.nodes.values()].filter((n) => n.signal);
-    this.offset = new Map(this.nodes.map((n) => [n.id, rand() * PERIOD]));
+    this.ctl = new Map(
+      this.nodes.map((n) => [n.id, { axis: rand() < 0.5 ? 'EW' : 'NS', stage: 'green', since: -rand() * CYCLE.maxGreen }]),
+    );
     this.heads = [];
+    this.t = 0;
     this.#buildHeads();
   }
 
-  phase(nodeId, t) {
-    const p = (t + (this.offset.get(nodeId) ?? 0)) % PERIOD;
-    const half = PERIOD / 2;
-    const axis = p < half ? 'EW' : 'NS';
-    const q = p % half;
-    const state = q < CYCLE.green ? 'green' : q < CYCLE.green + CYCLE.yellow ? 'yellow' : 'red';
-    return { axis, state, elapsed: q };
+  phase(nodeId) {
+    const c = this.ctl.get(nodeId);
+    if (!c) return { axis: 'EW', state: 'green', elapsed: 0 };
+    return { axis: c.axis, state: c.stage === 'allRed' ? 'red' : c.stage, elapsed: this.t - c.since };
   }
 
   /** Light state seen by traffic travelling in direction (dx, dy) into node. */
-  stateFor(nodeId, dx, dy, t) {
-    if (!this.offset.has(nodeId)) return 'green';
-    const { axis, state } = this.phase(nodeId, t);
+  stateFor(nodeId, dx, dy) {
+    if (!this.ctl.has(nodeId)) return 'green';
+    const { axis, state } = this.phase(nodeId);
     const myAxis = Math.abs(dx) > Math.abs(dy) ? 'EW' : 'NS';
     return myAxis === axis ? state : 'red';
   }
 
-  /** Can a pedestrian cross while walking along `axis` (parallel to that traffic)? */
-  canWalk(nodeId, axis, t) {
-    if (!this.offset.has(nodeId)) return true;
-    const ph = this.phase(nodeId, t);
-    return ph.axis === axis && ph.state === 'green' && ph.elapsed < CYCLE.green - 7;
+  /** Can a pedestrian start crossing while walking along `axis` (parallel to that traffic)? */
+  canWalk(nodeId, axis) {
+    if (!this.ctl.has(nodeId)) return true;
+    const ph = this.phase(nodeId);
+    return ph.axis === axis && ph.state === 'green' && ph.elapsed < CYCLE.minGreen - 1;
+  }
+
+  /** Which axis the car is approaching `node` on, if it is close and heading for it. */
+  #demand(node, car) {
+    if (!car) return null;
+    const c = Math.cos(car.yaw);
+    const s = Math.sin(car.yaw);
+    const dx = node.x - car.x;
+    const dy = node.y - car.y;
+    const ahead = dx * c + dy * s;
+    if (ahead < 4 || ahead > DETECT_RANGE) return null;
+    if (Math.abs(dx * -s + dy * c) > CITY.ROAD_HALF + 2) return null; // not on the street that leads in
+    if (Math.abs(c) > 0.85) return 'EW';
+    if (Math.abs(s) > 0.85) return 'NS';
+    return null;
+  }
+
+  #step(node, car) {
+    const c = this.ctl.get(node.id);
+    const el = this.t - c.since;
+    const want = this.#demand(node, car);
+    if (c.stage === 'green') {
+      const other = want && want !== c.axis;
+      const hold = want === c.axis;
+      if ((other && el >= CYCLE.minGreen) || (!hold && el >= CYCLE.maxGreen) || el >= CYCLE.extendGreen) {
+        c.stage = 'yellow';
+        c.since = this.t;
+      }
+    } else if (c.stage === 'yellow') {
+      if (el >= CYCLE.yellow) {
+        c.stage = 'allRed';
+        c.since = this.t;
+      }
+    } else if (el >= CYCLE.allRed) {
+      c.stage = 'green';
+      c.axis = c.axis === 'EW' ? 'NS' : 'EW';
+      c.since = this.t;
+    }
   }
 
   #buildHeads() {
@@ -99,7 +140,10 @@ export class Signals {
     this.group.add(this.poles, this.lamps);
   }
 
-  update(t) {
+  /** Advance every controller to time t; `car` (the ego) is what the in-road sensors see. */
+  update(t, car) {
+    this.t = t;
+    for (const n of this.nodes) this.#step(n, car);
     const colors = { red: [0xff2a1a, 0x2a0a08, 0x0a1a0c], yellow: [0x2a0a08, 0xffb21a, 0x0a1a0c], green: [0x2a0a08, 0x2a1d08, 0x24ff6a] };
     const dark = [0x2a0a08, 0x2a1d08, 0x0a1a0c];
     const c = new THREE.Color();
