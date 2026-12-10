@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TALOS Simulator — camera-first self-driving in your browser</title>
+  <meta name="description" content="A 3D city where the TALOS autopilot drives using only cameras. Runs entirely in your browser, or bridged to a TALOS Core server." />
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="sim.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="loading">
+  <canvas id="view"></canvas>
+
+  <div id="loader"><div class="logo">TALOS</div><div class="bar"><i></i></div><p>Generating city…</p></div>
+
+  <!-- top bar -->
+  <header id="topbar">
+    <a class="brand" href="../" title="Back to the TALOS home page"><span class="mark"></span>TALOS <em>SIM</em></a>
+    <div class="status">
+      <span id="state" class="pill manual">MANUAL</span>
+      <span id="reason">…</span>
+    </div>
+    <div class="right">
+      <span id="fps">—</span>
+      <button id="btn-help" title="Controls (H)">?</button>
+    </div>
+  </header>
+
+  <!-- instrument cluster -->
+  <section id="cluster">
+    <div class="speedo"><span id="speed">0</span><small>km/h</small></div>
+    <div class="wheelwrap"><svg id="wheel" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="3"/><path d="M4 20h32M20 20v16" stroke="currentColor" stroke-width="3"/><circle cx="20" cy="20" r="3.5" fill="currentColor"/></svg></div>
+    <div class="planner">
+      <div id="mode" class="mode">—</div>
+      <dl>
+        <dt>Target</dt><dd id="target">—</dd>
+        <dt>Lead</dt><dd id="lead">—</dd>
+        <dt>Signal</dt><dd id="signal">—</dd>
+        <dt>To go</dt><dd id="remaining">—</dd>
+      </dl>
+      <div class="accel"><i id="accel"></i></div>
+    </div>
+  </section>
+
+  <!-- minimap + brain -->
+  <aside id="side">
+    <div class="mapwrap">
+      <canvas id="minimap"></canvas>
+      <div class="maplegend"><span><i class="c-ego"></i>TALOS</span><span><i class="c-npc"></i>traffic</span><span><i class="c-track"></i>perceived</span><button id="btn-map" title="Bigger map (M)">⤢</button></div>
+      <div class="maphint">Click the map to set a destination</div>
+    </div>
+    <div class="card">
+      <h4>Brain</h4>
+      <div class="seg"><button id="brain-local" class="on">In-browser</button><button id="brain-core">TALOS Core</button></div>
+      <input id="core-url" spellcheck="false" />
+      <p id="brain" class="muted">—</p>
+      <p id="tracks" class="muted">—</p>
+    </div>
+    <div class="card">
+      <h4>Session</h4>
+      <p id="stats" class="muted">—</p>
+    </div>
+  </aside>
+
+  <!-- control panel -->
+  <section id="panel">
+    <button id="panel-toggle" title="Hide/show panel">☰</button>
+    <div class="buttons">
+      <button id="btn-engage" class="primary">Engage / Disengage <kbd>E</kbd></button>
+      <button id="btn-dest">Random destination <kbd>R</kbd></button>
+      <button id="btn-jay">Pedestrian steps out <kbd>J</kbd></button>
+      <button id="btn-cam">Camera: <b id="cam-mode">chase</b> <kbd>C</kbd></button>
+    </div>
+    <label>Time of day <b id="hour-val">16:30</b><input id="hour" type="range" min="0" max="24" step="0.25" /></label>
+    <label>Visibility (fog / rain)<input id="visibility" type="range" min="0.15" max="1" step="0.05" value="1" /></label>
+    <label>Traffic<input id="traffic" type="range" min="0" max="60" step="1" value="26" /></label>
+    <label class="row">Sim speed
+      <select id="speed-scale"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>
+    </label>
+    <label class="row check"><input id="autoplay" type="checkbox" checked /> Autoplay demo</label>
+  </section>
+
+  <!-- camera feeds -->
+  <section id="feeds">
+    <div class="feed" data-cam="left"><canvas></canvas><span class="tag">LEFT · <b class="count">0</b></span></div>
+    <div class="feed big" data-cam="front"><canvas></canvas><span class="tag">FRONT · 90° · <b class="count">0</b></span></div>
+    <div class="feed" data-cam="right"><canvas></canvas><span class="tag">RIGHT · <b class="count">0</b></span></div>
+    <div class="feed" data-cam="rear"><canvas></canvas><span class="tag">REAR · <b class="count">0</b></span></div>
+  </section>
+
+  <ul id="events"></ul>
+
+  <div id="help">
+    <div class="helpcard">
+      <h3>TALOS Simulator</h3>
+      <p>The ego vehicle (white, cyan light bar) drives using <b>only its four cameras</b>. A simulated detector produces 2D boxes; everything after that — monocular ranging, multi-camera tracking, planning, safety supervision — is the real <code>@talos/autopilot</code> code that also runs on TALOS Core.</p>
+      <table>
+        <tr><td><kbd>E</kbd></td><td>Engage / disengage autopilot</td></tr>
+        <tr><td><kbd>W A S D</kbd> / arrows</td><td>Drive manually (overrides the autopilot instantly)</td></tr>
+        <tr><td><kbd>Space</kbd></td><td>Brake</td></tr>
+        <tr><td>Click map / <kbd>R</kbd></td><td>Set a destination / random destination</td></tr>
+        <tr><td><kbd>J</kbd></td><td>Make a pedestrian step into the road ahead</td></tr>
+        <tr><td><kbd>C</kbd></td><td>Camera: chase · orbit · hood · top · cinematic</td></tr>
+        <tr><td><kbd>M</kbd> / <kbd>F</kbd></td><td>Big map / hide camera feeds</td></tr>
+        <tr><td><kbd>T</kbd> / <kbd>P</kbd></td><td>Sim speed 1×/2×/4× / pause</td></tr>
+      </table>
+      <p class="muted">Run <code>npm run dev</code> and switch the brain to <b>TALOS Core</b> to drive this car from the server, then open the driver app at <code>/apps/web/app/</code>.</p>
+      <button onclick="document.body.classList.remove('help')">Got it</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import('./main.js').catch((err) => {
+      document.querySelector('#loader p').textContent = 'Failed to start the simulator: ' + err.message + ' (WebGL2 and a modern browser are required).';
+      console.error(err);
+    });
+  </script>
+</body>
+</html>

@@ -266,3 +266,15 @@ test('routeFromPose starts on the current edge and never U-turns at the first no
   const path = g.buildLanePath(route);
   assert.ok(path.project(50, 1.75).distance < 0.5, 'vehicle starts on the path');
 });
+
+test('a flickering red-light detection does not release a stopped vehicle', () => {
+  const g = grid();
+  const path = g.buildLanePath(['0,0', '1,0', '2,0']);
+  const ev = path.events[0];
+  const lightPos = path.pointAt(ev.s + 14);
+  let k = 0;
+  // the light is red the whole time, but the detector misses it on 2 of every 3 frames
+  const log = driveScenario({ path, seconds: 30, lights: () => (k++ % 3 === 0 ? [{ ...lightPos, range: 20, state: 'red' }] : []) });
+  const maxS = Math.max(...log.map((l) => path.project(l.x, l.y).s));
+  assert.ok(maxS < ev.s + 0.5, `never crossed the stop line (${maxS.toFixed(1)} vs ${ev.s.toFixed(1)})`);
+});

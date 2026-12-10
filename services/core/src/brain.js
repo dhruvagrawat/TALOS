@@ -6,9 +6,9 @@ import { Autopilot, PlannerMode } from '@talos/autopilot';
  * plus ride bookkeeping for fleet reports.
  */
 export class Brain {
-  constructor({ hub, localization, router, vehicle, fleet, log, controlHz = 20, broadcast = () => {} }) {
+  constructor({ hub, localization, router, vehicle, fleet, log, controlHz = 20, sensorTimeoutMs = 400, broadcast = () => {} }) {
     Object.assign(this, { hub, localization, router, vehicle, fleet, log, controlHz, broadcast });
-    this.autopilot = new Autopilot({ criticalSensors: [] });
+    this.autopilot = new Autopilot({ criticalSensors: [], safety: { sensorTimeoutMs } });
     this.route = null; // {path, geometry?, destination}
     this.ride = null;
     this.last = null;
@@ -103,10 +103,10 @@ export class Brain {
     const detections = {};
     for (const cam of this.hub.cameras()) {
       if (!this.autopilot.cameras.has(cam.id)) continue;
-      const fresh = cam.stats.lastFrameAt && now - cam.stats.lastFrameAt < 350;
+      const fresh = cam.stats.lastFrameAt && now - cam.stats.lastFrameAt < this.autopilot.safety.cfg.sensorTimeoutMs;
       if (!fresh) continue;
       const d = cam.detections;
-      detections[cam.id] = d && now - d.t < 350 ? d.list : [];
+      detections[cam.id] = d && now - d.t < this.autopilot.safety.cfg.sensorTimeoutMs ? d.list : [];
     }
     const out = this.autopilot.tick({ t: now, pose: loc.pose, speed: loc.speed, detections });
     this.last = out;
@@ -207,10 +207,11 @@ export class Brain {
     return report;
   }
 
-  reportHazard({ type = 'other', note = '', at } = {}) {
-    const where = at ?? this.localization.latLon();
+  /** @param {{hazard?:string, note?:string, at?:{lat:number,lon:number}}} r */
+  reportHazard({ hazard = 'other', note = '', at } = {}) {
+    const where = at && Number.isFinite(at.lat) && Number.isFinite(at.lon) ? at : this.localization.latLon();
     if (!where) throw new Error('no position for hazard report');
-    const report = { kind: 'hazard', type: String(type).slice(0, 32), note: String(note).slice(0, 280), at: where, t: Date.now() };
+    const report = { kind: 'hazard', type: String(hazard).slice(0, 32), note: String(note).slice(0, 280), at: where, t: Date.now() };
     this.fleet.enqueue(report);
     this.ride?.events.push({ type: report.type, t: report.t, at: where });
     this.#event('hazard', `reported ${report.type}`);

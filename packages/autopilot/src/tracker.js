@@ -10,16 +10,17 @@ const MOVING_CLASSES = new Set(['car', 'truck', 'bus', 'person', 'bicycle', 'mot
  *     -> CameraModel.locate()  (monocular ranging, ego frame)
  *     -> ego pose              (world frame)
  *     -> cross-camera de-duplication
- *     -> greedy nearest-neighbour association + alpha-beta filter
+ *     -> greedy nearest-neighbour association, alpha position filter and
+ *        least-squares velocity over a short observation window
  *
- * Alpha-beta is deliberately simple: it is O(n·m), allocation-light, and good
- * enough for urban speeds at 10–30 Hz. Swap in a Kalman/IMM filter later
+ * Deliberately simple: O(n·m), allocation-light, and good enough for urban
+ * speeds at 10–30 Hz. Swap in a Kalman/IMM filter later
  * without touching the planner — the track schema stays the same.
  */
 export class Tracker {
-  constructor({ alpha = 0.55, beta = 0.25, maxAgeMs = 600, confirmHits = 2 } = {}) {
+  constructor({ alpha = 0.55, velocityWindowMs = 900, maxAgeMs = 600, confirmHits = 2 } = {}) {
     this.alpha = alpha;
-    this.beta = beta;
+    this.velocityWindowMs = velocityWindowMs;
     this.maxAgeMs = maxAgeMs;
     this.confirmHits = confirmHits;
     this.tracks = [];
@@ -89,18 +90,21 @@ export class Tracker {
       used.add(p.j);
       const tr = this.tracks[p.i];
       const o = obs[p.j];
-      const rx = o.x - tr.px;
-      const ry = o.y - tr.py;
-      tr.x = tr.px + this.alpha * rx;
-      tr.y = tr.py + this.alpha * ry;
-      if (tr.dt > 1e-3) {
-        tr.vx += (this.beta / tr.dt) * rx;
-        tr.vy += (this.beta / tr.dt) * ry;
-        // physical sanity limit (~180 km/h)
+      tr.x = tr.px + this.alpha * (o.x - tr.px);
+      tr.y = tr.py + this.alpha * (o.y - tr.py);
+      // velocity: least-squares slope over a short window of raw observations.
+      // Far more robust than an alpha-beta on 2-3 noisy monocular samples.
+      tr.hist.push({ t, x: o.x, y: o.y });
+      while (tr.hist.length > 2 && t - tr.hist[0].t > this.velocityWindowMs) tr.hist.shift();
+      const v = slope(tr.hist);
+      if (v) {
+        tr.vx = tr.vx * 0.5 + v.vx * 0.5;
+        tr.vy = tr.vy * 0.5 + v.vy * 0.5;
         const sp = Math.hypot(tr.vx, tr.vy);
-        if (sp > 50) {
-          tr.vx *= 50 / sp;
-          tr.vy *= 50 / sp;
+        const cap = tr.cls === 'person' ? 4 : 50; // physical sanity limits
+        if (sp > cap) {
+          tr.vx *= cap / sp;
+          tr.vy *= cap / sp;
         }
       }
       tr.t = t;
@@ -130,6 +134,7 @@ export class Tracker {
         range: o.range,
         camera: o.camera,
         length: OBJECT_LENGTHS[o.cls] ?? 2,
+        hist: [{ t, x: o.x, y: o.y }],
       });
     });
   }
@@ -155,4 +160,31 @@ function dedupe(obs) {
     } else out.push({ ...o });
   }
   return out;
+}
+
+/** Least-squares velocity from timestamped positions; null until the window spans ≥ 0.3 s. */
+function slope(h) {
+  const n = h.length;
+  if (n < 3 || h[n - 1].t - h[0].t < 300) return null;
+  let st = 0;
+  let sx = 0;
+  let sy = 0;
+  for (const p of h) {
+    st += p.t;
+    sx += p.x;
+    sy += p.y;
+  }
+  const mt = st / n;
+  const mx = sx / n;
+  const my = sy / n;
+  let ntx = 0;
+  let nty = 0;
+  let dtt = 0;
+  for (const p of h) {
+    const dt = p.t - mt;
+    ntx += dt * (p.x - mx);
+    nty += dt * (p.y - my);
+    dtt += dt * dt;
+  }
+  return { vx: (ntx / dtt) * 1000, vy: (nty / dtt) * 1000 };
 }

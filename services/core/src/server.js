@@ -65,7 +65,7 @@ export async function createCore(overrides = {}) {
     },
     onChange: () => brain?.syncCameras(),
   });
-  brain = new Brain({ hub, localization, router, vehicle, fleet, log: log.child('brain'), controlHz: config.controlHz, broadcast });
+  brain = new Brain({ hub, localization, router, vehicle, fleet, log: log.child('brain'), controlHz: config.controlHz, sensorTimeoutMs: config.sensorTimeoutMs, broadcast });
 
   // ------------------------------------------------------------------ viewers
   const lastForward = new Map();
@@ -95,8 +95,14 @@ export async function createCore(overrides = {}) {
     perception: perception.stats(),
     fleet: fleet.stats(),
     bandwidthKbps: config.bandwidthKbps,
-    ...brain.snapshot(),
+    ...geoTracks(brain.snapshot()),
   });
+  // tracks in lat/lon so map apps can draw what TALOS perceives
+  function geoTracks(snap) {
+    const proj = localization.projection;
+    if (proj) snap.tracks = snap.tracks.map((t) => ({ ...t, ...proj.toLatLon(t.x, t.y) }));
+    return snap;
+  }
   const statusTimer = setInterval(() => viewers.size && broadcast(status()), 250);
   statusTimer.unref?.();
 
@@ -200,7 +206,12 @@ export async function createCore(overrides = {}) {
     vehicle.attach?.(ws);
     log.info('simulator connected');
     ws.on('message', async (data, isBinary) => {
-      if (isBinary) return;
+      if (isBinary) {
+        // video from the simulator's front camera (for dashboards / recording)
+        const front = cameras.find((c) => c.position === 'front');
+        if (front) hub.ingest(front, data);
+        return;
+      }
       const msg = parseMessage(data.toString());
       if (!msg) return;
       if (msg.type === 'hello') {

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TALOS — camera-first self-driving for any car, any camera</title>
+  <meta name="description" content="TALOS is an open, camera-first autonomy stack. Phones, dashcams, GoPros and IP cameras become a vehicle's eyes; one fast edge brain perceives, plans and drives. Try the 3D simulator in your browser." />
+  <meta property="og:title" content="TALOS — camera-first self-driving" />
+  <meta property="og:description" content="Turn the cameras you already own into a self-driving sensor suite. Try the 3D simulator in your browser." />
+  <meta property="og:image" content="assets/sim-preview.jpg" />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <nav class="nav">
+    <a class="logo" href="#"><img src="assets/favicon.svg" alt="" />TALOS</a>
+    <div class="links">
+      <a href="#how">How it works</a>
+      <a href="#sensors">Any camera</a>
+      <a href="#sim">Simulator</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#safety">Safety</a>
+      <a href="https://github.com/dhruvagrawat/TALOS/tree/main/docs">Docs</a>
+    </div>
+    <a class="btn small" href="https://github.com/dhruvagrawat/TALOS">GitHub</a>
+  </nav>
+
+  <header class="hero">
+    <canvas id="hero-canvas" aria-hidden="true"></canvas>
+    <div class="hero-inner">
+      <p class="eyebrow"><span class="dot"></span> Open-source · camera-first · hardware-agnostic</p>
+      <h1>Self-driving from the cameras <span class="grad">you already have.</span></h1>
+      <p class="lede">TALOS turns phones, dashcams, GoPros and IP cameras — mounted in any direction — into a vehicle's eyes. One fast edge brain fuses every feed, plans the drive and talks to the car through a safety supervisor where the human always wins.</p>
+      <div class="cta">
+        <a class="btn primary" href="sim/">▶ Launch the 3D simulator</a>
+        <a class="btn ghost" href="https://github.com/dhruvagrawat/TALOS#quick-start">Quick start</a>
+      </div>
+      <p class="hint">Runs entirely in your browser — no install, no GPU server. Best on desktop Chrome, Edge, Firefox or Safari.</p>
+    </div>
+  </header>
+
+  <section class="stats">
+    <div><b>Any</b><span>number of cameras, in any direction</span></div>
+    <div><b>20 Hz</b><span>perception → plan → control loop</span></div>
+    <div><b>&lt;1 ms</b><span>tracking + planning per tick on a laptop</span></div>
+    <div><b>$0</b><span>lidar, radar or HD maps required</span></div>
+  </section>
+
+  <section id="how" class="section">
+    <h2>How it works</h2>
+    <p class="sub">A deliberately small pipeline, where every stage can be swapped without touching the others.</p>
+    <ol class="pipeline">
+      <li><span class="num">01</span><h3>Capture</h3><p>Open a URL on a phone, plug in a dashcam or point an IP camera at the road. Each source says where it is mounted — front, rear, sides, cabin — and its field of view. That is all the calibration TALOS needs to begin.</p></li>
+      <li><span class="num">02</span><h3>Compress &amp; budget</h3><p>Feeds travel as compact binary JPEG frames. TALOS Core hands every camera a frame-rate, quality and resolution so the total fits your uplink, prioritising the front view. Latest-frame-wins: stale frames are dropped, never queued.</p></li>
+      <li><span class="num">03</span><h3>Perceive &amp; track</h3><p>Detections — computed on the phone, on a GPU box, or by the simulator — are lifted into 3D with monocular ground-plane ranging, de-duplicated across overlapping cameras and tracked with velocity estimates.</p></li>
+      <li><span class="num">04</span><h3>Plan &amp; supervise</h3><p>Pure-pursuit lane following and an Intelligent Driver Model handle traffic lights, lead vehicles, crossing pedestrians and curves. A deterministic safety supervisor rate-limits commands, watches sensors and performs a minimal-risk stop if anything goes quiet.</p></li>
+      <li><span class="num">05</span><h3>Drive &amp; learn</h3><p>Commands reach the car through a vehicle adapter (simulator, shadow-mode, or drive-by-wire where the car supports it). Every ride is summarised and sent to the fleet server, which builds a shared hazard map for future rides.</p></li>
+    </ol>
+  </section>
+
+  <section id="sensors" class="section alt">
+    <h2>Any camera. Any direction. Any sensor.</h2>
+    <p class="sub">If it can produce an image, it can be one of TALOS's eyes.</p>
+    <div class="cards">
+      <article><div class="icon">📱</div><h3>Phones</h3><p>Open <code>/camera</code> on any phone, choose a mount position and it streams video, GPS and motion sensors. It can even run object detection on-device so only boxes leave the phone.</p></article>
+      <article><div class="icon">🎥</div><h3>Dashcams &amp; IP cams</h3><p>RTSP/HTTP cameras are bridged with a one-line ffmpeg pipe into the same binary frame protocol. Old dashcams finally get a second job.</p></article>
+      <article><div class="icon">🏄</div><h3>GoPro &amp; action cams</h3><p>Use webcam mode or an HDMI capture stick. Wide lenses make excellent side and rear cameras — just declare the field of view.</p></article>
+      <article><div class="icon">🧭</div><h3>IMU, GNSS, OBD-II</h3><p>Phone sensors provide position, heading and acceleration out of the box. Add OBD-II for wheel speed, or a CAN interface for steering angle and pedal state.</p></article>
+    </div>
+  </section>
+
+  <section id="sim" class="section">
+    <div class="split">
+      <div>
+        <h2>A 3D city to break things in</h2>
+        <p class="sub left">Before a single real wheel turns, TALOS drives here. The simulator renders four virtual cameras on the car; a simulated detector turns what they see into bounding boxes, and from there on it is the real autopilot code.</p>
+        <ul class="checks">
+          <li>Procedural city: signalised intersections, crosswalks, buildings, parks, day &amp; night</li>
+          <li>Traffic driven by the same planner, pedestrians that cross on walk signals</li>
+          <li>Trigger a jaywalker, drop visibility, add traffic — watch TALOS react</li>
+          <li>Flip one switch to hand control to a TALOS Core server over WebSocket</li>
+        </ul>
+        <div class="cta"><a class="btn primary" href="sim/">Open the simulator</a><a class="btn ghost" href="app/">Driver app</a><a class="btn ghost" href="camera/">Camera node</a></div>
+      </div>
+      <a class="shot" href="sim/"><img src="assets/sim-preview.jpg" alt="The TALOS simulator: a white car with a cyan light bar drives through a city, with four camera feeds and detection boxes at the bottom of the screen" loading="lazy" /><span>▶ Live in your browser</span></a>
+    </div>
+  </section>
+
+  <section id="architecture" class="section alt">
+    <h2>Architecture</h2>
+    <p class="sub">One monorepo, five pieces, one shared brain.</p>
+    <div class="arch">
+      <div class="col">
+        <div class="box sensor">📱 Phone camera<small>/camera · video + GPS + IMU</small></div>
+        <div class="box sensor">🎥 Dashcam / IP cam<small>RTSP → ffmpeg bridge</small></div>
+        <div class="box sensor">🏙️ 3D simulator<small>4 virtual cameras</small></div>
+      </div>
+      <div class="arrow">binary frames<br />WebSocket →</div>
+      <div class="col core">
+        <div class="box big">
+          <b>TALOS Core</b><small>edge brain · services/core</small>
+          <ul><li>Sensor hub &amp; bandwidth budget</li><li>Perception backends</li><li>Tracker → Planner → Safety</li><li>Routing (graph / OSRM)</li></ul>
+        </div>
+      </div>
+      <div class="arrow">commands →<br />status →</div>
+      <div class="col">
+        <div class="box">🚗 Vehicle adapter<small>sim · shadow · drive-by-wire</small></div>
+        <div class="box">🗺️ Driver app<small>OpenStreetMap navigation</small></div>
+        <div class="box">☁️ Fleet server<small>ride reports · hazard map</small></div>
+      </div>
+    </div>
+    <pre class="tree"><code>talos/
+├── apps/web/            landing page · sim/ (3D world) · app/ (driver) · camera/ (phone node)
+├── packages/autopilot/  the brain: camera geometry, tracker, routing, planner, safety
+├── packages/protocol/   binary frame + JSON message protocol (Node &amp; browser)
+├── services/core/       edge server: sensors, perception, control loop, vehicle adapters
+├── services/fleet/      master server: ride reports, hazard map, KPIs
+├── ml/                  training &amp; inference service (YOLO), RAG over ride logs
+└── docs/                architecture, protocol, sensors, safety, vehicle integration</code></pre>
+  </section>
+
+  <section id="safety" class="section">
+    <h2>Safety is a layer, not a feature</h2>
+    <div class="cards three">
+      <article><h3>The driver always wins</h3><p>Any steering, brake or throttle input disengages instantly. Autonomy is opt-in for every ride.</p></article>
+      <article><h3>Fail to a stop, not to chaos</h3><p>If a critical camera or the planner goes silent, the supervisor brakes smoothly in lane, then latches a fault until a human acknowledges it.</p></article>
+      <article><h3>Shadow mode first</h3><p>On real cars TALOS defaults to dry-run: it predicts what it would do while you drive, so you can measure it before trusting it.</p></article>
+    </div>
+    <p class="disclaimer">TALOS is a research and education project. It is not certified for use on public roads. Do not use it to control a real vehicle outside a closed course, and always follow local law.</p>
+  </section>
+
+  <section class="section alt">
+    <h2>Run it yourself</h2>
+    <div class="split code">
+      <pre><code><span class="c"># Node 20+</span>
+git clone https://github.com/dhruvagrawat/TALOS
+cd TALOS &amp;&amp; npm install
+npm run dev          <span class="c"># Core :8080 + Fleet :8090</span>
+
+<span class="c"># then open</span>
+http://localhost:8080/apps/web/sim/   <span class="c"># switch brain → TALOS Core</span>
+http://localhost:8080/apps/web/app/   <span class="c"># driver app</span>
+http://&lt;laptop-ip&gt;:8080/apps/web/camera/  <span class="c"># on a phone*</span></code></pre>
+      <div>
+        <h3>Roadmap</h3>
+        <ol class="roadmap">
+          <li class="done">Camera-only perception geometry, tracking, planning, safety</li>
+          <li class="done">3D simulator, phone camera node, driver app, fleet server</li>
+          <li>On-device YOLO in the camera node, lane-line detection</li>
+          <li>Visual-inertial odometry + map matching on OSM lanes</li>
+          <li>Learning from fleet data: scenario mining &amp; RAG over ride logs</li>
+          <li>Drive-by-wire adapters for openpilot-supported cars (closed course)</li>
+        </ol>
+        <p class="muted small">* Browsers only allow camera access on <code>https://</code> or <code>localhost</code> — see the sensors guide for a one-line HTTPS setup.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>TALOS · MIT licensed</span>
+    <a href="https://github.com/dhruvagrawat/TALOS">GitHub</a>
+    <a href="https://github.com/dhruvagrawat/TALOS/tree/main/docs">Documentation</a>
+    <a href="sim/">Simulator</a>
+  </footer>
+
+  <script type="module" src="hero.js"></script>
+</body>
+</html>

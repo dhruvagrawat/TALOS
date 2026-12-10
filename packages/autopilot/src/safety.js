@@ -148,6 +148,8 @@ export class SafetySupervisor {
         return { steer: 0, accel: 0, state: this.state, reason: this.reason, active: false };
     }
 
+    // at a standstill the held brake is released immediately (no 2 s jerk-limited ramp up from -8 m/s²)
+    if (speed < 0.2 && this.last.accel < -1) this.last.accel = -1;
     // rate limits — braking harder is never limited
     const maxDs = c.maxSteerRate * dt;
     steer = clamp(clamp(steer, -c.maxSteer, c.maxSteer), this.last.steer - maxDs, this.last.steer + maxDs);

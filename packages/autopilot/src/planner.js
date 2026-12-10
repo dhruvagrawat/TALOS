@@ -49,6 +49,7 @@ export class Planner {
     this.path = null;
     this.hint = undefined;
     this.cruiseSpeed = 12;
+    this.signalMemory = null;
   }
 
   setPath(path) {
@@ -132,7 +133,8 @@ export class Planner {
       }
       // predicted crossing (pedestrians stepping out, cross traffic)
       const sp = Math.hypot(ob.vx, ob.vy);
-      if (sp > 0.4 && ds > 0) {
+      // only confirmed tracks (stable velocity) may trigger a predicted-crossing yield
+      if (sp > 0.4 && ds > 0 && (ob.hits === undefined || ob.hits >= 5)) {
         for (let t = 0.5; t <= 3.5; t += 0.5) {
           const px = ob.x + ob.vx * t;
           const py = ob.y + ob.vy * t;
@@ -153,7 +155,12 @@ export class Planner {
       const dStop = ev.s - s;
       if (dStop < -2) continue;
       if (dStop > o.horizon) break;
-      const state = matchLight(ev, path, lights, pose);
+      let state = matchLight(ev, path, lights, pose);
+      // A single missed detection must not turn a red light into "unknown" (and let a
+      // stopped car creep forward): remember the last perceived state for ~2 s.
+      const mem = this.signalMemory;
+      if (state !== 'unknown') this.signalMemory = { nodeId: ev.nodeId, state, ticks: 0 };
+      else if (mem && mem.nodeId === ev.nodeId && mem.ticks++ < 40) state = mem.state;
       signal = { distance: dStop, state, nodeId: ev.nodeId };
       if (state === 'red' || state === 'yellow') {
         const needed = (speed * speed) / (2 * Math.max(0.5, dStop));
@@ -173,7 +180,7 @@ export class Planner {
     let lead = null;
     for (const l of leads) {
       const a = idmAccel(speed, v0, l, o);
-      if (a < accel) {
+      if (a < accel - (lead ? 0 : 0.2)) { // a far-away lead that barely changes the free-road accel does not count
         accel = a;
         lead = l;
       }

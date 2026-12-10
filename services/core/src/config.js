@@ -14,6 +14,7 @@ export function loadConfig(env = process.env) {
     fleetToken: env.TALOS_FLEET_TOKEN ?? 'dev-token',
     osrmUrl: env.TALOS_OSRM_URL ?? 'https://router.project-osrm.org',
     controlHz: num(env.TALOS_CONTROL_HZ, 20),
+    sensorTimeoutMs: num(env.TALOS_SENSOR_TIMEOUT_MS, 400), // critical camera silence before a minimal-risk stop
     staticRoot: env.TALOS_STATIC_ROOT, // defaults to the monorepo root
     log: env.TALOS_LOG ?? 'info',
   };

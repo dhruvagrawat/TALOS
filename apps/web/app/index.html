@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#05090d" />
+  <title>TALOS Drive — navigation &amp; autopilot</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div id="map"></div>
+
+  <aside id="panel">
+    <header>
+      <a href="../" class="brand"><img src="../assets/favicon.svg" alt="" />TALOS <em>drive</em></a>
+      <span id="conn" class="pill off">offline</span>
+    </header>
+
+    <form id="search" autocomplete="off">
+      <input id="q" placeholder="Where to? Search an address or click the map" />
+      <ul id="results"></ul>
+    </form>
+
+    <section class="drive">
+      <div class="speed"><b id="speed">—</b><small>km/h</small></div>
+      <div class="state">
+        <span id="state" class="pill off">—</span>
+        <div id="mode">Not connected</div>
+        <div id="route" class="muted">No route</div>
+      </div>
+    </section>
+    <button id="engage" class="engage" disabled>Engage autopilot</button>
+
+    <section>
+      <h4>Cameras &amp; sensors <span id="loc" class="muted"></span></h4>
+      <div id="sensors" class="sensors"><p class="muted">No sensors connected. Open <code>/apps/web/camera/</code> on a phone, or connect the simulator.</p></div>
+    </section>
+
+    <section>
+      <h4>Report a hazard here</h4>
+      <div class="hazards">
+        <button data-h="pothole">🕳️ Pothole</button>
+        <button data-h="construction">🚧 Works</button>
+        <button data-h="accident">💥 Accident</button>
+        <button data-h="debris">🪨 Debris</button>
+        <button data-h="flooding">🌊 Flooding</button>
+        <button data-h="other">⚠️ Other</button>
+      </div>
+    </section>
+
+    <section>
+      <h4>Events</h4>
+      <ul id="events"></ul>
+    </section>
+  </aside>
+
+  <div id="connect" class="modal">
+    <form>
+      <h3>Connect to TALOS Core</h3>
+      <p class="muted">The driver app talks to the edge brain running in (or near) the car. Start it with <code>npm run dev</code>.</p>
+      <input id="core" spellcheck="false" />
+      <button class="primary">Connect</button>
+      <p class="muted small">Just exploring? <a href="../sim/">Open the simulator</a>, switch its brain to <b>TALOS Core</b>, then come back here.</p>
+    </form>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

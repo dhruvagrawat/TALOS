@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - name: Unit + integration tests
+        run: npm test
+      - name: Syntax-check browser apps
+        run: |
+          for f in $(find apps/web scripts -name '*.js' -o -name '*.mjs'); do node --check "$f" || exit 1; done
+      - name: Python syntax (ml/)
+        run: python3 -m py_compile ml/serve/server.py ml/rag/ride_memory.py
+      - name: Build static site
+        run: npm run build:pages
