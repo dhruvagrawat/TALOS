@@ -50,6 +50,7 @@ export const MessageType = Object.freeze({
   OVERRIDE: 'override',       // vehicle -> core: driver took over
   EVENT: 'event',             // anyone -> core: noteworthy event (hazard, disengagement)
   ROUTE: 'route',             // core -> vehicle/viewers: the active route geometry
+  VIDEO: 'video',             // simulator -> core: the next binary frame is from this camera ({camera})
   PING: 'ping',
   PONG: 'pong',
 });

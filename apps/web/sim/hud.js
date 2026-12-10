@@ -135,6 +135,8 @@ export class Hud {
     }
     const ctx = this.mapCtx;
     const { scale, toMap } = this.mapTransform();
+    // hidden or collapsed (e.g. HUD toggled off): nothing to draw
+    if (!(scale > 0)) return;
     ctx.clearRect(0, 0, cv.width, cv.height);
     ctx.fillStyle = 'rgba(8,14,20,0.82)';
     ctx.fillRect(0, 0, cv.width, cv.height);

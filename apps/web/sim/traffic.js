@@ -137,6 +137,11 @@ export class Traffic {
     while (this.vehicles.length < n && guard++ < 500) this.#spawn();
   }
 
+  /** Respawn every vehicle within `radius` m of `pos` (e.g. the ego's start position). */
+  clearAround(pos, radius = 30) {
+    for (const v of this.vehicles) if (Math.hypot(v.x - pos.x, v.y - pos.y) < radius) this.#spawn(v);
+  }
+
   #spawn(existing) {
     const g = this.city.graph;
     const ids = [...g.nodes.keys()];
@@ -150,7 +155,9 @@ export class Traffic {
       const yaw = Math.atan2(nb.y - na.y, nb.x - na.x);
       const x = na.x + (nb.x - na.x) * t - Math.sin(yaw) * 1.75;
       const y = na.y + (nb.y - na.y) * t + Math.cos(yaw) * 1.75;
-      const clear = [...this.vehicles, ...(this.extraObstacles?.() ?? [])].every((v) => v === existing || Math.hypot(v.x - x, v.y - y) > 14);
+      // 14 m from other NPCs; 40 m from the ego so a fresh NPC never appears right behind it at speed
+      const clear = this.vehicles.every((v) => v === existing || Math.hypot(v.x - x, v.y - y) > 14) &&
+        (this.extraObstacles?.() ?? []).every((o) => Math.hypot(o.x - x, o.y - y) > 40);
       if (!clear) continue;
       const kindRoll = this.rand();
       const kind = kindRoll < 0.06 ? 'bus' : kindRoll < 0.16 ? 'van' : kindRoll < 0.38 ? 'suv' : 'car';

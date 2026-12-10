@@ -79,7 +79,7 @@ body.ready #loader { opacity: 0; pointer-events: none; }
 .c-ego { background: var(--accent); } .c-npc { background: #c9d3dd; } .c-track { border: 1.5px solid #ff7a45; }
 #btn-map { margin-left: auto; background: none; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; padding: 0 6px; }
 .maphint { position: absolute; top: 14px; left: 14px; font-size: 10.5px; color: var(--muted); pointer-events: none; }
-body.bigmap #side { width: min(620px, 46vw); }
+body.bigmap #side { width: min(620px, 46vw); z-index: 11; }
 .card { border-radius: 14px; padding: 10px 12px; }
 .card h4 { margin: 0 0 8px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .16em; color: var(--muted); }
 .card p { margin: 6px 0 0; font-size: 12px; }

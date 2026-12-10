@@ -68,6 +68,7 @@ scene.add(egoMesh);
 const startNode = city.graph.nodes.get('1,2');
 const ego = { id: 'ego', cls: 'car', x: startNode.x + 30, y: startNode.y + 1.75, yaw: 0, v: 0, steer: 0, accel: 0, length: 4.5, width: 1.85 };
 traffic.extraObstacles = () => [ego];
+traffic.clearAround(ego, 35); // NPCs were spawned before the ego existed: never start with one about to hit it
 const headlights = [];
 for (const z of [-0.65, 0.65]) {
   const l = new THREE.SpotLight(0xfff3dd, 0, 60, 0.5, 0.5, 1.2);

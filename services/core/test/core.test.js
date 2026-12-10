@@ -125,6 +125,35 @@ test('phone sensor: registration, bandwidth config, GNSS localisation, viewer fr
   }
 });
 
+test('simulator video: each binary frame goes to the camera named by the preceding video message', async () => {
+  const core = await createCore({ port: 0, host: '127.0.0.1', log: 'silent', vehicle: 'sim', fleetUrl: 'http://127.0.0.1:9' });
+  const base = `127.0.0.1:${core.port}`;
+  try {
+    const sim = await open(`ws://${base}/ws/sim`);
+    const hello = nextMessage(sim, (m) => m.type === 'hello');
+    sim.send(JSON.stringify({
+      type: 'hello',
+      role: 'vehicle',
+      geo: { lat0: 37.7749, lon0: -122.4194 },
+      cameras: ['front', 'left', 'rear'].map((p) => ({ id: `sim-${p}`, position: p, width: 640, height: 360, fov: 90 })),
+    }));
+    await hello;
+    const jpeg = (n) => encodeFrame({ kind: FrameKind.JPEG, seq: n, width: 640, height: 360 }, new Uint8Array(1000 + n).fill(1));
+    sim.send(JSON.stringify({ type: 'video', camera: 'left' })); // matched by position
+    sim.send(jpeg(1));
+    sim.send(JSON.stringify({ type: 'video', camera: 'sim-rear' })); // matched by id
+    sim.send(jpeg(2));
+    sim.send(jpeg(3)); // no video message: legacy behaviour, front camera
+    await sleep(80);
+    const s = await (await fetch(`http://${base}/api/status`)).json();
+    const frames = Object.fromEntries(s.sensors.map((x) => [x.id, x.stats.frames]));
+    assert.deepEqual(frames, { 'sim-front': 1, 'sim-left': 1, 'sim-rear': 1 });
+    sim.close();
+  } finally {
+    await core.close();
+  }
+});
+
 test('static hosting serves the web apps and blocks everything else', async () => {
   const core = await createCore({ port: 0, host: '127.0.0.1', log: 'silent', vehicle: 'dryrun', fleetUrl: '' });
   const base = `http://127.0.0.1:${core.port}`;

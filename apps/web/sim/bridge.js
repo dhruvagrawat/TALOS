@@ -1,5 +1,7 @@
 import { encodeFrame, FrameKind } from '../../../packages/protocol/src/index.js';
 
+const VIDEO_ORDER = ['front', 'left', 'front', 'right', 'front', 'rear'];
+
 /**
  * Connects the simulator to a running TALOS Core (services/core) over /ws/sim.
  * In bridge mode the browser is only the "world + vehicle + sensors"; tracking,
@@ -14,6 +16,7 @@ export class CoreBridge {
     this.latencyMs = null;
     this.seq = 0;
     this.lastVideo = 0;
+    this.videoIdx = 0;
     this.streamVideo = true;
   }
 
@@ -79,18 +82,27 @@ export class CoreBridge {
     this.send({ type: 'sim_state', t: Date.now(), ...state });
   }
 
-  /** Stream the front camera as JPEG so dashboards (driver app) can show live video. */
+  /**
+   * Stream the virtual cameras as JPEG so dashboards (driver app) can show live video.
+   * Cameras take turns; the front camera gets every other slot. Each binary frame is
+   * preceded by a small `video` message naming its camera (WebSocket preserves order).
+   */
   async maybeSendVideo(rig, renderer) {
     if (!this.streamVideo || !this.connected || this.busy) return;
     const now = performance.now();
-    if (now - this.lastVideo < 200) return; // 5 fps is plenty for a dashboard
+    if (now - this.lastVideo < 120) return; // ≈4 fps front, ≈1.4 fps each other camera
+    const id = VIDEO_ORDER[this.videoIdx++ % VIDEO_ORDER.length];
+    if (!rig.cams.some((c) => c.id === id)) return;
     if (this.ws.bufferedAmount > 128 * 1024) return; // back-pressure: skip, never queue
     this.lastVideo = now;
     this.busy = true;
     try {
-      const { blob, width, height } = await rig.capture(renderer, 'front', 0.55);
+      const { blob, width, height } = await rig.capture(renderer, id, 0.55);
       const bytes = new Uint8Array(await blob.arrayBuffer());
-      if (this.connected) this.ws.send(encodeFrame({ kind: FrameKind.JPEG, seq: this.seq++, width, height }, bytes));
+      if (this.connected) {
+        this.ws.send(JSON.stringify({ type: 'video', camera: id }));
+        this.ws.send(encodeFrame({ kind: FrameKind.JPEG, seq: this.seq++, width, height }, bytes));
+      }
     } finally {
       this.busy = false;
     }

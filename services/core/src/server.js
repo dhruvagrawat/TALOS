@@ -204,13 +204,15 @@ export async function createCore(overrides = {}) {
 
   function onSim(ws) {
     let cameras = [];
+    let videoFor = null; // camera named by the last `video` message
     vehicle.attach?.(ws);
     log.info('simulator connected');
     ws.on('message', async (data, isBinary) => {
       if (isBinary) {
-        // video from the simulator's front camera (for dashboards / recording)
-        const front = cameras.find((c) => c.position === 'front');
-        if (front) hub.ingest(front, data);
+        // video from a virtual camera (for dashboards / recording); older simulators send front only
+        const cam = cameras.find((c) => c.id === videoFor) ?? cameras.find((c) => c.position === 'front');
+        videoFor = null;
+        if (cam) hub.ingest(cam, data);
         return;
       }
       const msg = parseMessage(data.toString());
@@ -222,6 +224,8 @@ export async function createCore(overrides = {}) {
         for (const c of cameras) hub.unregister(c.id);
         cameras = (msg.cameras ?? []).map((c) => hub.register(ws, { ...c, source: 'sim', kinds: ['camera'], onDeviceDetection: true }));
         ws.send(encodeMessage('hello', { ok: true, vehicle: vehicle.name, cameras: cameras.map((c) => c.id) }));
+      } else if (msg.type === 'video') {
+        videoFor = cameras.find((c) => c.id === msg.camera || c.position === msg.camera)?.id ?? null;
       } else if (msg.type === 'sim_state') {
         localization.fromSim(msg.pose, msg.speed);
         const now = Date.now();
