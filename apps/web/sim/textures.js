@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 /**
  * Procedural textures — the whole world is generated at load time, so the
- * simulator ships with zero binary assets and loads instantly on GitHub Pages.
+ * simulator ships with zero binary assets and loads instantly from any static host.
  */
 
 function canvas(w, h = w) {

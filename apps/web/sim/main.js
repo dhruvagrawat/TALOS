@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { Autopilot, Path, bicycleStep } from '../../../packages/autopilot/src/index.js';
+import { Autopilot as JsAutopilot, Path, bicycleStep } from '../../../packages/autopilot/src/index.js';
 import { buildCity, CITY } from './city.js';
 import { Signals, Traffic, Pedestrians } from './traffic.js';
 import { createVehicle } from './car.js';
@@ -79,7 +79,21 @@ for (const z of [-0.65, 0.65]) {
 
 // sensors + brain
 const rig = new SensorRig({ ego: egoMesh, renderScale: params.has('lowres') ? 0.35 : 0.5 });
-const autopilot = new Autopilot({ cameras: rig.cams.map((c) => c.model), criticalSensors: ['front'] });
+// Brain engine: the Rust brain compiled to WebAssembly by default (?engine=js for the JS reference).
+// Loaded dynamically so that a missing/blocked .wasm can never stop the simulator.
+let rustBrain = { available: false, loadError: new Error('not requested') };
+if (params.get('engine') !== 'js') {
+  try {
+    rustBrain = await import('../../../packages/brain/src/index.js');
+  } catch (err) {
+    rustBrain = { available: false, loadError: err };
+  }
+}
+const apOpts = { cameras: rig.cams.map((c) => c.model), criticalSensors: ['front'] };
+const useRust = params.get('engine') !== 'js' && rustBrain.available;
+if (params.get('engine') !== 'js' && !rustBrain.available) console.warn('Rust/WASM brain unavailable, using JavaScript:', rustBrain.loadError);
+const autopilot = useRust ? new rustBrain.Autopilot(apOpts) : Object.assign(new JsAutopilot(apOpts), { engine: 'js' });
+const ENGINE_LABEL = useRust ? 'Rust → WebAssembly' : 'JavaScript';
 const hud = new Hud();
 
 // HUD pass: camera feed thumbnails drawn by WebGL from the sensor render targets
@@ -650,7 +664,7 @@ function frame(now) {
     detCount: state.detCount,
     fps,
     timeScale: state.timeScale,
-    brain: bridge.connected ? `TALOS Core · ${bridge.latencyMs ?? '…'} ms RTT` : 'In-browser (same @talos/autopilot code)',
+    brain: bridge.connected ? `TALOS Core · ${bridge.latencyMs ?? '…'} ms RTT` : `In-browser · ${ENGINE_LABEL}`,
     stats: { distance: state.stats.distance, engagedPct: Math.round((state.stats.engaged / total) * 100), disengagements: state.stats.disengagements, collisions: state.stats.collisions },
   });
 }

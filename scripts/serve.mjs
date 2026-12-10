@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Zero-dependency static server for the web apps (landing page, simulator,
- * camera node, driver app). Mirrors the GitHub Pages layout.
+ * camera node, driver app). Mirrors the layout of the deployed static site (scripts/build-web.mjs).
  *   node scripts/serve.mjs [port]
  */
 import http from 'node:http';
@@ -11,8 +11,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const port = Number(process.argv[2] ?? process.env.PORT ?? 5173);
-const allowed = ['apps/web', 'packages/autopilot/src', 'packages/protocol/src', 'docs'];
-const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.md': 'text/markdown; charset=utf-8', '.webmanifest': 'application/manifest+json' };
+const allowed = ['apps/web', 'packages/autopilot/src', 'packages/brain/src', 'packages/brain/wasm', 'packages/protocol/src', 'docs'];
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.md': 'text/markdown; charset=utf-8', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm' };
 
 http
   .createServer((req, res) => {

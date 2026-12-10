@@ -12,5 +12,6 @@
 | [Simulator](SIMULATOR.md) | The 3D world, virtual sensors, controls, scenarios, bridging to Core, extending it |
 | [Fleet server](FLEET.md) | Ride reports, hazard map, KPIs, data model, scaling up, ride memory (RAG) |
 | [Machine learning](../ml/README.md) | Perception service, datasets from the fleet, training & retrieval roadmap |
-| [Deployment](DEPLOYMENT.md) | GitHub Pages, edge hardware (laptop / Raspberry Pi / Jetson), running as a service |
+| [Performance & the Rust brain](PERFORMANCE.md) | Where latency goes, why the brain is Rust, engines, benchmarks, what to optimise next |
+| [Deployment](DEPLOYMENT.md) | Vercel (website), edge hardware (laptop / Raspberry Pi / Jetson), running as a service |
 | [Roadmap](ROADMAP.md) | What's done, what's next |

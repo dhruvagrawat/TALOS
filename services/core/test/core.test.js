@@ -78,6 +78,7 @@ test('simulator closed loop through TALOS Core: route, engage, drive, arrive, re
     }
     const status = await (await fetch(`http://${base}/api/status`)).json();
     assert.ok(Math.hypot(car.x - 200, car.y - 100) < 12, `arrived near goal: ${car.x.toFixed(1)},${car.y.toFixed(1)} (${status.plan?.mode}, ${status.safety.state})`);
+    assert.equal(status.loop.engine, process.env.TALOS_BRAIN_ENGINE === 'js' ? 'js' : 'rust-wasm', 'brain engine');
     await sleep(300);
     const stats = await (await fetch(`http://127.0.0.1:${fleet.port}/v1/stats`)).json();
     assert.equal(stats.rides, 1, 'ride report reached the fleet server');

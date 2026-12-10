@@ -1,4 +1,16 @@
-import { Autopilot, PlannerMode } from '@talos/autopilot';
+import { Autopilot as JsAutopilot, PlannerMode } from '@talos/autopilot';
+import * as rustBrain from '@talos/brain';
+
+/** Pick the brain engine: the Rust/WebAssembly build by default, the JS reference as fallback. */
+function createAutopilot(engine, opts, log) {
+  if (engine !== 'js') {
+    if (rustBrain.available) return new rustBrain.Autopilot(opts);
+    log?.warn?.(`Rust brain unavailable (${rustBrain.loadError?.message}); using the JavaScript engine`);
+  }
+  const ap = new JsAutopilot(opts);
+  ap.engine = 'js';
+  return ap;
+}
 
 /**
  * Brain — runs the control loop at a fixed rate and glues everything together:
@@ -6,9 +18,10 @@ import { Autopilot, PlannerMode } from '@talos/autopilot';
  * plus ride bookkeeping for fleet reports.
  */
 export class Brain {
-  constructor({ hub, localization, router, vehicle, fleet, log, controlHz = 20, sensorTimeoutMs = 400, broadcast = () => {} }) {
+  constructor({ hub, localization, router, vehicle, fleet, log, controlHz = 20, sensorTimeoutMs = 400, engine = 'rust', broadcast = () => {} }) {
     Object.assign(this, { hub, localization, router, vehicle, fleet, log, controlHz, broadcast });
-    this.autopilot = new Autopilot({ criticalSensors: [], safety: { sensorTimeoutMs } });
+    this.autopilot = createAutopilot(engine, { criticalSensors: [], safety: { sensorTimeoutMs } }, log);
+    this.engine = this.autopilot.engine;
     this.route = null; // {path, geometry?, destination}
     this.ride = null;
     this.last = null;
@@ -238,7 +251,7 @@ export class Brain {
       tracks: (out?.tracks ?? []).slice(0, 40).map((t) => ({ id: t.id, cls: t.cls, x: round2(t.x), y: round2(t.y), vx: round2(t.vx), vy: round2(t.vy) })),
       route: this.route ? { lengthM: Math.round(this.route.lengthM), geometry: this.route.geometry, destination: this.route.destination } : null,
       ride: this.ride ? { id: this.ride.id, distanceM: Math.round(this.ride.distanceM), durationS: Math.round((Date.now() - this.ride.startedAt) / 1000) } : null,
-      loop: { hz: this.controlHz, tickMs: Math.round(this.loopStats.tickMs * 100) / 100 },
+      loop: { hz: this.controlHz, tickMs: Math.round(this.loopStats.tickMs * 100) / 100, engine: this.engine },
       events: this.events.slice(-12),
     };
   }

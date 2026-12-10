@@ -53,7 +53,7 @@ URL parameters: `?seed=`, `?hour=`, `?traffic=`, `?cam=`, `?autoplay=0`, `?lowre
 | | In-browser | TALOS Core |
 | --- | --- | --- |
 | Where the autopilot runs | The page (same `@talos/autopilot` code) | `services/core` over `/ws/sim` |
-| Needs a server | No (works on GitHub Pages) | `npm run dev` |
+| Needs a server | No (any static host, e.g. Vercel) | `npm run dev` |
 | Sim speed | 1×, 2×, 4× | Locked to 1× (Core runs on wall-clock time) |
 | Extras | — | Driver app, live video to dashboards, fleet reports, Core logs |
 

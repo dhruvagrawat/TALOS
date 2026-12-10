@@ -11,3 +11,5 @@ ml/**/*.pt
 ml/**/*.onnx
 ml/.venv/
 .DS_Store
+target/
+.vercel/

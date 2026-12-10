@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Build the static site for GitHub Pages into _site/.
+ * Build the static site (landing page, simulator, driver app, camera node) into _site/.
+ * Used by Vercel (see vercel.json) and works on any static host.
  * The layout mirrors the repository so the browser apps can import the shared
  * packages with plain relative ES-module imports — no bundler required.
  */
@@ -9,7 +10,7 @@ import path from 'node:path';
 
 const out = '_site';
 fs.rmSync(out, { recursive: true, force: true });
-for (const dir of ['apps/web', 'packages/autopilot/src', 'packages/protocol/src']) {
+for (const dir of ['apps/web', 'packages/autopilot/src', 'packages/brain/src', 'packages/brain/wasm', 'packages/protocol/src']) {
   fs.cpSync(dir, path.join(out, dir), { recursive: true });
 }
 fs.writeFileSync(

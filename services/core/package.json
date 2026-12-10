@@ -1,7 +1,7 @@
 {
   "name": "@talos/core",
   "version": "0.1.0",
-  "description": "TALOS Core — the edge brain. Ingests any number of camera/IMU/GNSS feeds, runs perception + planning + safety, and drives a vehicle adapter.",
+  "description": "TALOS Core \u2014 the edge brain. Ingests any number of camera/IMU/GNSS feeds, runs perception + planning + safety, and drives a vehicle adapter.",
   "type": "module",
   "main": "src/server.js",
   "bin": {
@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@talos/autopilot": "0.1.0",
+    "@talos/brain": "0.1.0",
     "@talos/protocol": "0.1.0",
     "ws": "^8.18.0"
   },

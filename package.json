@@ -2,7 +2,7 @@
   "name": "talos",
   "version": "0.1.0",
   "private": true,
-  "description": "TALOS \u2014 camera-first, hardware-agnostic autonomous driving stack with a browser-based 3D simulator.",
+  "description": "TALOS — camera-first, hardware-agnostic autonomous driving stack with a browser-based 3D simulator.",
   "type": "module",
   "license": "MIT",
   "workspaces": [
@@ -17,8 +17,11 @@
     "start:core": "npm run start -w @talos/core",
     "start:fleet": "npm run start -w @talos/fleet",
     "serve:web": "node scripts/serve.mjs",
-    "test": "node --test \"packages/*/test/*.test.js\" \"services/*/test/*.test.js\"",
-    "build:pages": "node scripts/build-pages.mjs",
-    "camera:bridge": "node scripts/camera-bridge.mjs"
+    "test": "node --test packages/*/test/*.test.js services/*/test/*.test.js",
+    "camera:bridge": "node scripts/camera-bridge.mjs",
+    "build:web": "node scripts/build-web.mjs",
+    "build:brain": "node scripts/build-brain.mjs",
+    "bench:brain": "node scripts/bench-brain.mjs",
+    "test:rust": "cargo test --release -p talos-brain"
   }
 }

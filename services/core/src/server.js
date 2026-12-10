@@ -16,10 +16,11 @@ import { Brain } from './brain.js';
 import { createVehicle } from './vehicles/index.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const STATIC_DIRS = ['apps/web', 'packages/autopilot/src', 'packages/protocol/src'];
+const STATIC_DIRS = ['apps/web', 'packages/autopilot/src', 'packages/brain/src', 'packages/brain/wasm', 'packages/protocol/src'];
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.wasm': 'application/wasm',
   '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json',
@@ -65,7 +66,7 @@ export async function createCore(overrides = {}) {
     },
     onChange: () => brain?.syncCameras(),
   });
-  brain = new Brain({ hub, localization, router, vehicle, fleet, log: log.child('brain'), controlHz: config.controlHz, sensorTimeoutMs: config.sensorTimeoutMs, broadcast });
+  brain = new Brain({ hub, localization, router, vehicle, fleet, log: log.child('brain'), controlHz: config.controlHz, sensorTimeoutMs: config.sensorTimeoutMs, engine: config.brainEngine, broadcast });
 
   // ------------------------------------------------------------------ viewers
   const lastForward = new Map();
@@ -272,7 +273,7 @@ export async function createCore(overrides = {}) {
   await new Promise((resolve) => server.listen(config.port, config.host, resolve));
   const port = server.address().port;
   const scheme = config.tlsCert ? 'https' : 'http';
-  log.info(`TALOS Core listening on ${scheme}://localhost:${port}  (vehicle=${vehicle.name}, perception=${perception.name}, budget=${config.bandwidthKbps} kbps)`);
+  log.info(`TALOS Core listening on ${scheme}://localhost:${port}  (vehicle=${vehicle.name}, brain=${brain.engine}, perception=${perception.name}, budget=${config.bandwidthKbps} kbps)`);
 
   return {
     port,

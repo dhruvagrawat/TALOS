@@ -8,10 +8,14 @@
 An open, camera-first, hardware-agnostic autonomy stack — with a 3D simulator that runs in your browser.</p>
 
 <p align="center">
-  <a href="https://dhruvagrawat.github.io/TALOS/apps/web/sim/"><b>▶ Launch the simulator</b></a> ·
-  <a href="https://dhruvagrawat.github.io/TALOS/">Website</a> ·
+  <a href="#quick-start"><b>▶ Run the simulator</b></a> ·
   <a href="docs/README.md">Documentation</a> ·
-  <a href="#quick-start">Quick start</a>
+  <a href="docs/PERFORMANCE.md">Performance</a> ·
+  <a href="crates/talos-brain">Rust brain</a>
+</p>
+
+<p align="center">
+  <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fdhruvagrawat%2FTALOS"><img src="https://vercel.com/button" alt="Deploy with Vercel" /></a>
 </p>
 
 <p align="center"><img src="apps/web/assets/sim-preview.jpg" alt="TALOS simulator: a white car with a cyan light bar drives itself through a city; four camera feeds with detection boxes run along the bottom, a minimap and planner status are overlaid" width="900" /></p>
@@ -23,7 +27,7 @@ An open, camera-first, hardware-agnostic autonomy stack — with a 3D simulator 
 Most self-driving stacks start with a $10,000 sensor roof. TALOS starts with what's in your pocket.
 
 * **Any camera, any direction.** Phones, dashcams, GoPros, IP cameras, USB/HDMI capture — front, rear, sides, corners, cabin. Declare where it's mounted and its field of view; TALOS does the geometry.
-* **One fast edge brain.** *TALOS Core* ingests every feed over WebSocket, keeps them inside a bandwidth budget, fuses them into a single 3D picture of the road, plans, and drives — in about **0.3 ms of compute per 20 Hz cycle**.
+* **One fast brain, written in Rust.** *TALOS Core* ingests every feed over WebSocket, keeps them inside a bandwidth budget, fuses them into a single 3D picture of the road, plans, and drives. The brain is a Rust crate compiled to native code and WebAssembly: a full decision cycle takes **1–3 µs natively**, with no garbage-collector pauses.
 * **The human always wins.** A small, deterministic safety supervisor rate-limits every command, watches every critical sensor, and brings the car to a controlled stop if anything goes quiet.
 * **Navigation for people.** A driver app with OpenStreetMap search and routing, live camera thumbnails, one-tap engage and hazard reporting.
 * **Every ride makes the next one better.** Rides and hazards flow to a *fleet* ("master") server that builds a shared hazard map and feeds future training and retrieval.
@@ -36,7 +40,7 @@ Most self-driving stacks start with a $10,000 sensor roof. TALOS starts with wha
 ```mermaid
 flowchart LR
   A["📱 Phones · 🎥 dashcams · 🏄 GoPros<br/>🏙️ simulator cameras"] -- "binary JPEG frames<br/>(budgeted, latest-wins)" --> B
-  subgraph B["TALOS Core (edge)"]
+  subgraph B["TALOS Core (edge) · brain in Rust 🦀"]
     direction TB
     B1["2D detections<br/>(on-device · YOLO service · sim)"] --> B2["Monocular ranging<br/>pixels → metres"]
     B2 --> B3["Multi-camera tracker"]
@@ -57,9 +61,22 @@ flowchart LR
 
 Deep dive: [Architecture](docs/ARCHITECTURE.md) · [Perception & planning](docs/PERCEPTION_AND_PLANNING.md) · [Safety](docs/SAFETY.md)
 
+## Speed: the brain is Rust
+
+The driving brain lives in [`crates/talos-brain`](crates/talos-brain). The same code is compiled twice: to native code for the car's computer, and to WebAssembly, which the browser simulator and TALOS Core run. The original JavaScript implementation is kept as a readable reference and automatic fallback. A parity test requires both to make the **same decision on every tick** of recorded drives.
+
+µs per decision cycle (tracking + planning + safety): *mean · p99 · worst*, from `npm run bench:brain`:
+
+| Scene | JavaScript (V8) | Rust → WebAssembly | Rust native |
+| --- | ---: | ---: | ---: |
+| typical (3 objects, 3 cameras) | 3.5 · 16 · 1268 | 5.3 · 26 · 831 | **1.2 · 2.8 · 86** |
+| dense (~30 objects) | 11 · 58 · 626 | 13 · 48 · 2190 | **3.1 · 10 · 52** |
+
+The budget at 20 Hz is 50 000 µs, so the brain uses well under 0.1 % of it. What makes a car *react* faster is the camera frame rate, the network and the object detector. [docs/PERFORMANCE.md](docs/PERFORMANCE.md) breaks the latency down and lists the next optimisations in order of impact.
+
 ## Quick start
 
-**Just look:** open the [hosted simulator](https://dhruvagrawat.github.io/TALOS/apps/web/sim/) — the autopilot runs entirely in your browser.
+**Just look** (no install needed): `npm run serve:web`, then open http://localhost:5173/apps/web/sim/. The Rust brain runs in your browser as WebAssembly (add `?engine=js` to compare with the JavaScript reference). Once you deploy the site to Vercel (button above), the same simulator is online.
 
 **Run the whole stack** (Node 20+):
 
@@ -83,7 +100,7 @@ npm run dev
 npm run camera:bridge -- --input rtsp://user:pass@192.168.1.50/stream1 --position front --fov 110
 ```
 
-**Tests:** `npm test` — protocol, camera geometry, tracker, routing, planner scenarios (red lights, flickering detections, pedestrians, AEB), safety supervisor, bandwidth allocator, fleet server, and a closed-loop integration test where a vehicle is driven by a real Core to its destination.
+**Tests:** `npm test` covers the protocol, camera geometry, tracker, routing, planner scenarios (red lights, flickering detections, pedestrians, AEB), the safety supervisor, the bandwidth allocator, the fleet server, **Rust ⇄ JavaScript parity**, and a closed-loop integration test where a real Core drives a vehicle to its destination. `npm run test:rust` runs the native Rust tests. Rust is only needed to *change* the brain: a prebuilt `.wasm` is committed.
 
 Full guide: [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md)
 
@@ -124,18 +141,21 @@ talos/
 │   ├── sim/               3D simulator (three.js)
 │   ├── app/               driver app (Leaflet + OpenStreetMap)
 │   └── camera/            camera node — any phone/webcam becomes a sensor
+├── crates/
+│   └── talos-brain/       🦀 THE BRAIN in Rust: camera model, tracker, road graph, planner, safety, budget
 ├── packages/
-│   ├── autopilot/         the brain: camera model, tracker, road graph, planner, safety, budget
+│   ├── brain/             @talos/brain: the Rust brain as WebAssembly, same API as autopilot (prebuilt .wasm)
+│   ├── autopilot/         JavaScript reference implementation of the brain (parity-tested, fallback)
 │   └── protocol/          binary frame + JSON message protocol (Node & browser)
 ├── services/
 │   ├── core/              TALOS Core — edge server: sensors, perception, control loop, adapters
 │   └── fleet/             TALOS Fleet — master server: rides, hazard map, KPIs
 ├── ml/                    perception service (YOLO), ride memory (retrieval), training roadmap
-├── scripts/               dev orchestrator, static server, camera bridge, Pages build
+├── scripts/               dev orchestrator, static server, camera bridge, website build, brain build + benchmark
 └── docs/                  everything else
 ```
 
-The brain (`@talos/autopilot`) is dependency-free ES modules that run unchanged in the browser and in Node, so the simulator, the tests and the vehicle all run **the same code**.
+There is one brain: the Rust crate. It is compiled to WebAssembly for the browser and Node, and to native code for the vehicle, so the simulator, the tests and the car all run **the same code**.
 
 ## Documentation
 
@@ -151,12 +171,14 @@ The brain (`@talos/autopilot`) is dependency-free ES modules that run unchanged 
 | [Simulator](docs/SIMULATOR.md) | World, sensors, controls, bridge, extending |
 | [Fleet server](docs/FLEET.md) | Reports, hazard map, KPIs, scaling, ride memory |
 | [Machine learning](ml/README.md) | Perception service, data, training roadmap |
-| [Deployment](docs/DEPLOYMENT.md) | GitHub Pages, edge hardware, services |
+| [Performance & the Rust brain](docs/PERFORMANCE.md) | Latency breakdown, why Rust, engines, benchmarks |
+| [Rust brain crate](crates/talos-brain/README.md) | Modules, native use, WebAssembly ABI |
+| [Deployment](docs/DEPLOYMENT.md) | Vercel (website), edge hardware, services |
 | [Roadmap](docs/ROADMAP.md) | What's next |
 
 ## Deploying the website
 
-Push to `main` and the **Deploy site** workflow publishes the landing page and simulator to GitHub Pages. One-time setup: *Settings → Pages → Source: GitHub Actions*. Details: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+The landing page and simulator are a static site, and `vercel.json` is included. Import the repository in Vercel (or use the button at the top) and deploy; no settings are needed. Vercel builds `_site/` with `node scripts/build-web.mjs` and redirects `/` to the landing page. Details: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Contributing
 

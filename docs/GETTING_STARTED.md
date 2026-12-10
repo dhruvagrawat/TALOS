@@ -2,7 +2,7 @@
 
 ## 1. Try it with zero setup
 
-Open the hosted simulator (GitHub Pages) or run the static site locally:
+Open the hosted simulator (if you deployed the site to Vercel, see [Deployment](DEPLOYMENT.md)) or run the static site locally:
 
 ```bash
 npm run serve:web          # http://localhost:5173/apps/web/  (no install needed)

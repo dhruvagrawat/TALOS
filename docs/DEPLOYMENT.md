@@ -1,16 +1,25 @@
 # Deployment
 
-## GitHub Pages (landing page + simulator)
+## Website on Vercel (landing page + simulator)
 
-The workflow `.github/workflows/pages.yml` builds `_site/` with `npm run build:pages` and deploys it on every push to `main`.
+The repository ships a [`vercel.json`](../vercel.json), so deploying is just **Vercel → Add New → Project → import the repository → Deploy**. No settings needed:
 
-One-time setup: **Repository → Settings → Pages → Build and deployment → Source: GitHub Actions**. The site is then served at `https://<user>.github.io/<repo>/` (it redirects to `apps/web/`; the simulator is at `apps/web/sim/`).
+| Setting | Value (from `vercel.json`) |
+| --- | --- |
+| Framework preset | none (plain static site) |
+| Install command | none — the web apps have no dependencies |
+| Build command | `node scripts/build-web.mjs` |
+| Output directory | `_site` |
+| Redirect | `/` → `/apps/web/` (landing page); simulator at `/apps/web/sim/` |
+| Headers | `.wasm` served as `application/wasm` |
 
-The site is fully static: three.js and Leaflet load from CDNs, everything else is in the repository. The camera node and driver app are included but need a TALOS Core to talk to.
+The site is fully static: three.js and Leaflet load from CDNs, everything else — including the Rust brain as a prebuilt `packages/brain/wasm/talos_brain.wasm` — is in the repository, so Vercel needs no Rust toolchain. Rebuild the `.wasm` with `npm run build:brain` whenever `crates/talos-brain` changes and commit it (CI checks that the tests pass against both the committed and a fresh build).
+
+The camera node and driver app are included but need a TALOS Core to talk to. Any other static host works the same way: run `npm run build:web` and upload `_site/`.
 
 ## The edge computer (TALOS Core)
 
-Anything that runs Node 20+: a laptop, a mini-PC, a Raspberry Pi 5, a Jetson Orin. Core itself uses a few percent of one CPU core; the expensive part is perception:
+Anything that runs Node 20+: a laptop, a mini-PC, a Raspberry Pi 5, a Jetson Orin. Core runs the Rust brain (WebAssembly) by default and uses a few percent of one CPU core; the expensive part is perception (see [Performance](PERFORMANCE.md)):
 
 | Perception setup | Where detection runs | Suggested hardware |
 | --- | --- | --- |

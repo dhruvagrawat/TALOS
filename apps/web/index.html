@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>TALOS — camera-first self-driving for any car, any camera</title>
-  <meta name="description" content="TALOS is an open, camera-first autonomy stack. Phones, dashcams, GoPros and IP cameras become a vehicle's eyes; one fast edge brain perceives, plans and drives. Try the 3D simulator in your browser." />
+  <meta name="description" content="TALOS is an open, camera-first autonomy stack. Phones, dashcams, GoPros and IP cameras become a vehicle's eyes; one fast Rust brain perceives, plans and drives. Try the 3D simulator in your browser." />
   <meta property="og:title" content="TALOS — camera-first self-driving" />
   <meta property="og:description" content="Turn the cameras you already own into a self-driving sensor suite. Try the 3D simulator in your browser." />
   <meta property="og:image" content="assets/sim-preview.jpg" />
@@ -42,7 +42,7 @@
   <section class="stats">
     <div><b>Any</b><span>number of cameras, in any direction</span></div>
     <div><b>20 Hz</b><span>perception → plan → control loop</span></div>
-    <div><b>&lt;1 ms</b><span>tracking + planning per tick on a laptop</span></div>
+    <div><b>~1 µs</b><span>per decision cycle in the Rust brain, with no GC pauses</span></div>
     <div><b>$0</b><span>lidar, radar or HD maps required</span></div>
   </section>
 
@@ -73,7 +73,7 @@
     <div class="split">
       <div>
         <h2>A 3D city to break things in</h2>
-        <p class="sub left">Before a single real wheel turns, TALOS drives here. The simulator renders four virtual cameras on the car; a simulated detector turns what they see into bounding boxes, and from there on it is the real autopilot code.</p>
+        <p class="sub left">Before a single real wheel turns, TALOS drives here. The simulator renders four virtual cameras on the car; a simulated detector turns what they see into bounding boxes, and from there on it is the real autopilot: the Rust brain, running in your browser as WebAssembly.</p>
         <ul class="checks">
           <li>Procedural city: signalised intersections, crosswalks, buildings, parks, day &amp; night</li>
           <li>Traffic driven by the same planner, pedestrians that cross on walk signals</li>
@@ -111,7 +111,9 @@
     </div>
     <pre class="tree"><code>talos/
 ├── apps/web/            landing page · sim/ (3D world) · app/ (driver) · camera/ (phone node)
-├── packages/autopilot/  the brain: camera geometry, tracker, routing, planner, safety
+├── crates/talos-brain/  🦀 the brain in Rust: camera geometry, tracker, routing, planner, safety
+├── packages/brain/      the Rust brain as WebAssembly, for the browser and Node
+├── packages/autopilot/  JavaScript reference implementation (parity-tested fallback)
 ├── packages/protocol/   binary frame + JSON message protocol (Node &amp; browser)
 ├── services/core/       edge server: sensors, perception, control loop, vehicle adapters
 ├── services/fleet/      master server: ride reports, hazard map, KPIs

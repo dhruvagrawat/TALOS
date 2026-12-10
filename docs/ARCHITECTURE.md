@@ -43,14 +43,16 @@ flowchart LR
 | Path | Package | Runs on | Responsibility |
 | --- | --- | --- | --- |
 | `packages/protocol` | `@talos/protocol` | Node + browser | 24-byte-header binary frames, JSON message types, mount presets |
-| `packages/autopilot` | `@talos/autopilot` | Node + browser | Camera model & monocular ranging, multi-camera tracker, road graph & A*, lane paths, planner, safety supervisor, bandwidth allocator, `Autopilot` facade |
+| `crates/talos-brain` | Rust crate | Native (vehicle) + WebAssembly | **The driving brain**: camera model & monocular ranging, multi-camera tracker, road graph & A*, lane paths, planner, safety supervisor, bandwidth allocator, `Autopilot` |
+| `packages/brain` | `@talos/brain` | Node + browser | Loads the Rust brain's WebAssembly build behind the same API as `@talos/autopilot` (zero-JSON tick fast path) |
+| `packages/autopilot` | `@talos/autopilot` | Node + browser | JavaScript reference implementation of the brain (parity-tested against Rust), automatic fallback; also used for simulator traffic |
 | `services/core` | `@talos/core` | Edge computer (laptop, mini-PC, Pi 5, Jetson) | Sensor hub, perception backends, localisation, routing, control loop, vehicle adapters, fleet client, web-app hosting |
 | `services/fleet` | `@talos/fleet` | Cloud / home server | Ride + hazard ingestion, hazard clustering, KPIs |
 | `apps/web` | static | Browser | Landing page, `sim/` 3D simulator, `app/` driver app, `camera/` camera node |
 | `ml/` | Python | GPU box / Jetson / cloud | YOLO perception service (`http` backend), ride-memory retrieval, training roadmap |
-| `scripts/` | Node | Dev machine | `dev` orchestrator, static server, camera bridge, Pages build |
+| `scripts/` | Node | Dev machine | `dev` orchestrator, static server, camera bridge, website build, Rust brain build + benchmark |
 
-**The key design decision:** the driving brain (`@talos/autopilot`) is dependency-free ES modules that run unchanged in Node *and* the browser. The simulator runs the very same code in-browser (so the GitHub Pages demo is real), and TALOS Core runs it on the vehicle. "What you test is what you drive."
+**The key design decision:** there is exactly one driving brain, and it runs everywhere. It is written in Rust ([`crates/talos-brain`](../crates/talos-brain)) and compiled to WebAssembly for the browser simulator and for TALOS Core on Node, and to native code for a vehicle computer. The simulator runs the very same brain in-browser (so the hosted demo is real), and Core runs it on the vehicle. "What you test is what you drive." The JavaScript version (`@talos/autopilot`) is kept as a readable reference and automatic fallback; a parity test requires both to make the same decision on every tick. See [Performance & the Rust brain](PERFORMANCE.md).
 
 ## Data flow & timing budget
 
@@ -62,7 +64,7 @@ One control cycle at the default 20 Hz (50 ms):
 | Network | Wi-Fi / USB tether / LTE | 2–40 ms | Binary frames, no base64; one WebSocket per sensor |
 | Ingest | Core sensor hub | < 0.1 ms | Zero-copy decode, **latest-wins** (never queue frames) |
 | Detection | on-device, sim, or `ml/serve` | 5–30 ms | Runs in parallel per camera, one in-flight request per camera |
-| Tracking + planning + safety | Core | **≈ 0.3 ms** (measured) | Pure JS, O(objects × cameras) |
+| Tracking + planning + safety | Core | **1–13 µs** (measured) | Rust brain; O(objects × cameras); see [PERFORMANCE.md](PERFORMANCE.md) |
 | Actuation | vehicle adapter | < 1 ms + vehicle | Simulator, shadow log, or drive-by-wire |
 
 Every stage drops stale work instead of queuing it: if the network hiccups, TALOS acts on the newest information available, and the safety supervisor brings the car to a controlled stop if critical sensors fall silent for `TALOS_SENSOR_TIMEOUT_MS` (400 ms by default).

@@ -1,0 +1,12 @@
+{
+  "name": "@talos/brain",
+  "version": "0.1.0",
+  "description": "TALOS driving brain compiled from Rust to WebAssembly, with the same API as @talos/autopilot",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": ["src", "wasm"],
+  "license": "MIT"
+}

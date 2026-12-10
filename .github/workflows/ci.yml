@@ -6,24 +6,57 @@ on:
   pull_request:
 
 jobs:
+  rust:
+    name: Rust brain (native tests, clippy, WebAssembly build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --check
+      - run: cargo clippy --release --all-targets -- -D warnings
+      - run: cargo test --release
+      - name: Build WebAssembly brain
+        run: cargo build --release --target wasm32-unknown-unknown -p talos-brain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: talos-brain-wasm
+          path: target/wasm32-unknown-unknown/release/talos_brain.wasm
+
   test:
+    name: Node tests (${{ matrix.wasm }} wasm, Node ${{ matrix.node }})
+    needs: rust
     runs-on: ubuntu-latest
     strategy:
       matrix:
         node: [20, 22]
+        wasm: [committed, fresh]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
           cache: npm
+      - name: Use the WebAssembly built from this commit's Rust source
+        if: matrix.wasm == 'fresh'
+        uses: actions/download-artifact@v4
+        with:
+          name: talos-brain-wasm
+          path: packages/brain/wasm
       - run: npm ci
-      - name: Unit + integration tests
+      - name: Unit, parity (Rust vs JS) and integration tests
         run: npm test
+      - name: Integration tests on the JavaScript engine
+        run: node --test services/core/test/*.test.js
+        env:
+          TALOS_BRAIN_ENGINE: js
       - name: Syntax-check browser apps
         run: |
-          for f in $(find apps/web scripts -name '*.js' -o -name '*.mjs'); do node --check "$f" || exit 1; done
+          for f in $(find apps/web scripts packages/brain/src -name '*.js' -o -name '*.mjs'); do node --check "$f" || exit 1; done
       - name: Python syntax (ml/)
         run: python3 -m py_compile ml/serve/server.py ml/rag/ride_memory.py
       - name: Build static site
-        run: npm run build:pages
+        run: npm run build:web
