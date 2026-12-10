@@ -8,6 +8,7 @@
 An open, camera-first, hardware-agnostic autonomy stack, with a driving brain written in Rust and a 3D simulator that runs in your browser.</p>
 
 <p align="center">
+  <a href="https://talos.dhruvagrawat.com"><b>🌐 Live demo</b></a> ·
   <a href="#quick-start"><b>▶ Run it</b></a> ·
   <a href="#see-it-in-action">See it in action</a> ·
   <a href="#how-it-works">How it works</a> ·
