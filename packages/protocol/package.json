@@ -1,0 +1,11 @@
+{
+  "name": "@talos/protocol",
+  "version": "0.1.0",
+  "description": "TALOS wire protocol: compact binary sensor frames + JSON control messages. Runs in Node and the browser.",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "license": "MIT"
+}

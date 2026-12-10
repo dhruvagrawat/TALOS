@@ -1,0 +1,13 @@
+node_modules/
+_site/
+data/
+*.log
+.env
+.env.*
+!.env.example
+certs/
+ml/**/__pycache__/
+ml/**/*.pt
+ml/**/*.onnx
+ml/.venv/
+.DS_Store

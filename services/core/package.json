@@ -1,0 +1,19 @@
+{
+  "name": "@talos/core",
+  "version": "0.1.0",
+  "description": "TALOS Core — the edge brain. Ingests any number of camera/IMU/GNSS feeds, runs perception + planning + safety, and drives a vehicle adapter.",
+  "type": "module",
+  "main": "src/server.js",
+  "bin": {
+    "talos-core": "src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "@talos/autopilot": "0.1.0",
+    "@talos/protocol": "0.1.0",
+    "ws": "^8.18.0"
+  },
+  "license": "MIT"
+}
