@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "talos-ml"
+version = "0.1.0"
+description = "TALOS machine learning: driving environment on real OpenStreetMap roads, imitation and reinforcement learning, perception data tools, model gates and a local retrieval assistant. Laptop-first."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Dhruv Agrawat" }]
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+# policy training (CPU wheels are fine: pip install torch --index-url https://download.pytorch.org/whl/cpu)
+train = ["torch>=2.2", "onnx>=1.15"]
+# Gymnasium wrapper, if you want to plug the env into other RL libraries
+gym = ["gymnasium>=0.29"]
+# perception datasets, auto-labelling, privacy blur, camera calibration
+vision = ["opencv-python-headless>=4.9", "ultralytics>=8.3"]
+# retrieval: BM25 works with no extras; these add dense embeddings
+rag = ["sentence-transformers>=3.0"]
+dev = ["pytest>=8", "ruff>=0.5"]
+all = ["talos-ml[train,gym,vision,rag,dev]"]
+
+[project.scripts]
+talos-ml = "talos_ml.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["talos_ml*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

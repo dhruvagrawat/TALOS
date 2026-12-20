@@ -753,7 +753,9 @@ let uiAcc = 0;
 
 function frame(now) {
   requestAnimationFrame(frame);
-  const realDt = Math.min(0.1, (now - lastFrame) / 1000);
+  // clamp to [0, 0.1 s]: the frame clock can jump backwards (clock changes, timer virtualisation)
+  // and a negative step would freeze the HUD accumulators and corrupt the camera smoothing
+  const realDt = Math.max(0, Math.min(0.1, (now - lastFrame) / 1000));
   lastFrame = now;
   fpsAcc += realDt;
   fpsN++;
@@ -913,7 +915,7 @@ if (params.get('dest')) {
   setDestination(world.fromLatLon(la, lo));
 } else if (state.autoplay) randomDestination();
 
-window.talos = { renderer, scene, state, ego, dyn, autopilot, traffic, peds, world, graph, signals, rig, setDestination, engage, setCamera, toggleRecording };
+window.talos = { renderer, scene, camera, state, ego, dyn, autopilot, traffic, peds, world, graph, signals, rig, setDestination, engage, setCamera, toggleRecording };
 
 // ============================================================================ helpers
 function fmtHour(h) {

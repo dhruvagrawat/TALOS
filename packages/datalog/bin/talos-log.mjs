@@ -5,8 +5,8 @@
  *   talos-log report  drive.talos.zip                 quality, calibration and driving metrics
  *   talos-log validate drive.talos.zip                exit code 1 if invalid
  *   talos-log import  --track ride.gpx [--video front.mp4] [--camera front] [--fov 120]
- *                     [--height 1.3] [--offset 0] [--source dashcam] [--out ride.talos.zip]
- *   talos-log privacy drive.talos.zip [--trim 200] [--out private.talos.zip]
+ *                     [--height 1.3 (camera mount height, m)] [--offset 0] [--source dashcam] [--out ride.talos.zip]
+ *   talos-log privacy drive.talos.zip [--trim 200] [--zone lat,lon,radiusM[;lat,lon,radiusM…]] [--out private.talos.zip]
  *   talos-log upload  drive.talos.zip [--fleet http://localhost:8090] [--token …]
  */
 import { readFile, writeFile, stat } from 'node:fs/promises';
@@ -91,7 +91,7 @@ async function main() {
         if (!Number.isFinite(duration)) throw new Error('could not read the video duration (install ffprobe or pass --duration seconds)');
         const name = `video/${cameraId}${extname(flags.video) || '.mp4'}`;
         files.set(name, new Uint8Array(await readFile(flags.video)));
-        cameras.push({ id: cameraId, position: flags.position ?? 'front', fov: Number(flags.fov ?? 120), width: probe.width ?? Number(flags.width ?? 1920), height: probe.height ?? Number(flags.height ?? 1080), fps, video: name, orientation: 'vehicle', mount: { x: 1.5, y: 0, z: Number(flags['mount-height'] ?? flags.height ?? 1.3), yaw: 0, pitch: Number(flags.pitch ?? 0), roll: 0 } });
+        cameras.push({ id: cameraId, position: flags.position ?? 'front', fov: Number(flags.fov ?? 120), width: probe.width ?? Number(flags['video-width'] ?? 1920), height: probe.height ?? Number(flags['video-height'] ?? 1080), fps, video: name, orientation: 'vehicle', mount: { x: 1.5, y: 0, z: Number(flags['mount-height'] ?? flags.height ?? 1.3), yaw: 0, pitch: Number(flags.pitch ?? 0), roll: 0 } });
         // the video's first frame is at --offset seconds on the track's clock (dashcam clocks drift)
         const offsetMs = Number(flags.offset ?? 0) * 1000;
         const n = Math.floor(duration * fps);
@@ -117,7 +117,14 @@ async function main() {
       break;
     }
     case 'privacy': {
-      const log = (await load(positional[0])).privacy({ trimEndsM: Number(flags.trim ?? 200) });
+      const zones = typeof flags.zone === 'string'
+        ? flags.zone.split(';').filter(Boolean).map((z) => {
+            const [lat, lon, radiusM] = z.split(',').map(Number);
+            if (![lat, lon, radiusM].every(Number.isFinite) || radiusM <= 0) throw new Error(`bad --zone "${z}" (expected lat,lon,radiusM)`);
+            return { lat, lon, radiusM };
+          })
+        : [];
+      const log = (await load(positional[0])).privacy({ trimEndsM: Number(flags.trim ?? 200), zones });
       const out = flags.out ?? positional[0].replace(/(\.talos)?\.zip$/, '.private.talos.zip');
       await writeFile(out, log.toZip());
       console.log(`removed ${log.removed} records near the start and end; wrote ${out}`);

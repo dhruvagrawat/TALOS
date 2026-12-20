@@ -677,7 +677,7 @@ function syncScene() {
 
 function frame(now) {
   requestAnimationFrame(frame);
-  const realDt = Math.min(0.1, (now - lastFrame) / 1000);
+  const realDt = Math.max(0, Math.min(0.1, (now - lastFrame) / 1000)); // never negative: the frame clock can jump back
   lastFrame = now;
   fpsAcc += realDt;
   fpsFrames++;

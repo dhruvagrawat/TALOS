@@ -90,7 +90,13 @@ export class OsmWorld {
     const T = this.T;
     const b = this.base;
     const kinds = b.areaKinds;
-    const far = new THREE.Mesh(new THREE.PlaneGeometry(80000, 80000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8f8775, roughness: 1 }));
+    // Subdivided (2 km cells) and pushed back in depth: two 80 km triangles clipped by the near
+    // plane lose so much depth precision that the plane can win against roads 0.35 m above it.
+    const far = new THREE.Mesh(
+      new THREE.PlaneGeometry(80000, 80000, 40, 40).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0x8f8775, roughness: 1, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 16 }),
+    );
+    far.renderOrder = -1;
     far.position.y = -0.35;
     far.receiveShadow = false;
     this.group.add(far);
@@ -121,7 +127,8 @@ export class OsmWorld {
       g.setAttribute('position', new THREE.Float32BufferAttribute(areaPos, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(areaCol, 3));
       g.computeVertexNormals();
-      this.group.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })));
+      // base layers sit just under the streamed tiles; push them back in depth so they never poke through
+      this.group.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 12 })));
     }
     // major roads as flat strips (hidden under the detailed ground where tiles are loaded)
     const pos = [];
@@ -149,7 +156,7 @@ export class OsmWorld {
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setIndex(idx);
       g.computeVertexNormals();
-      const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x55565a, roughness: 0.95, side: THREE.DoubleSide }));
+      const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x55565a, roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 }));
       this.group.add(mesh);
     }
     this.baseRails = b.rails.map((r) => ({ pts: decodePts(r.p, 0, 0, T, false), k: r.k, b: r.b, ln: r.ln }));
@@ -188,6 +195,36 @@ export class OsmWorld {
     }
   }
 
+  /**
+   * Asphalt plates for the junctions of a tile: where road ribbons meet at an angle they leave
+   * wedge-shaped gaps (and at big crossings an empty square); a disc as wide as the widest road
+   * meeting there fills them. Bucketed by tile once, on first use.
+   */
+  junctionsIn(key) {
+    if (!this._junctions) {
+      const g = this.graph;
+      const T = this.T;
+      const map = new Map();
+      for (let v = 0; v < g.n; v++) {
+        const inc = g.incident(v);
+        if (inc.length < 2) continue;
+        let r = 0;
+        let rank = 9;
+        for (const k of inc) {
+          r = Math.max(r, g.w[k] / 2);
+          rank = Math.min(rank, g.rank(k));
+        }
+        const x = g.nx[v];
+        const y = g.ny[v];
+        const tk = `${Math.floor(x / T)}_${Math.floor(y / T)}`;
+        if (!map.has(tk)) map.set(tk, []);
+        map.get(tk).push({ x, y, z: g.nz[v], r: Math.max(2, r * 1.05), rank, deg: inc.length });
+      }
+      this._junctions = map;
+    }
+    return this._junctions.get(key) ?? [];
+  }
+
   async #loadTile({ key, i, j }) {
     const entry = { state: 'loading', i, j };
     this.tiles.set(key, entry);
@@ -197,7 +234,7 @@ export class OsmWorld {
       // build on the next animation frame so one frame never builds more than one tile
       await new Promise((r) => requestAnimationFrame(r));
       if (this.tiles.get(key) !== entry) return; // unloaded meanwhile
-      entry.built = buildTile(data, this.meta, { names: this.names });
+      entry.built = buildTile(data, this.meta, { names: this.names, junctions: this.junctionsIn(key) });
       entry.state = 'ready';
       this.group.add(entry.built.group);
       this.onTile(key, entry.built);

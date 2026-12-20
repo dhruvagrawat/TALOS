@@ -261,7 +261,7 @@ const SIG = { red: new THREE.Color(0xff2a1f), amber: new THREE.Color(0xffb000), 
  * @param world world.json
  * @param opts  { names, detail: 'high'|'low' }
  */
-export function buildTile(tile, world, { names = [], detail = 'high', mats = null } = {}) {
+export function buildTile(tile, world, { names = [], detail = 'high', mats = null, junctions = [] } = {}) {
   const T = world.tileSize;
   const { i, j } = tile;
   const ox = i * T;
@@ -386,6 +386,23 @@ export function buildTile(tile, world, { names = [], detail = 'high', mats = nul
           } else markLine(marks, pts, off, 0.12, zM, 3, 6);
         }
       }
+    }
+  }
+  // junction plates (see OsmWorld.junctionsIn): a fan just under the ribbons' height
+  for (const jn of junctions) {
+    const minor = jn.rank >= 6;
+    const geo = minor ? roadMinor : roadMajor;
+    const z = jn.z + 0.05 + (8 - Math.min(8, jn.rank)) * 0.006 - 0.004;
+    const segs = jn.r > 8 ? 24 : 16;
+    const c = geo.v(jn.x, jn.y, z, 0.5, 0.5);
+    let prev = -1;
+    let first = -1;
+    for (let q = 0; q <= segs; q++) {
+      const a = (q / segs) * Math.PI * 2;
+      const idx = q === segs ? first : geo.v(jn.x + Math.cos(a) * jn.r, jn.y + Math.sin(a) * jn.r, z, 0.5 + Math.cos(a) * 0.5, 0.5 + Math.sin(a) * 0.5);
+      if (q === 0) first = idx;
+      if (prev >= 0) geo.tri(c, prev, idx, 0, 1, 0); // scene axes: y is up
+      prev = idx;
     }
   }
   mesh(roadMajor, M.road, { receive: true });
