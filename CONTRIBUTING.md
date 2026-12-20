@@ -16,15 +16,16 @@ TALOS is open source under the MIT licence, and every kind of help counts:
 | Write JavaScript, TypeScript or Rust | Pick an issue labelled `good first issue`, or one from the [roadmap](docs/ROADMAP.md). |
 | Know machine learning | Train and evaluate policies and detectors on a laptop. See [AI / ML](docs/AI_ML.md). |
 | Map with OpenStreetMap | Better tags (`lanes`, `maxspeed`, `layer`, `traffic_signals`) make the simulator more realistic for everyone, in OSM itself. |
-| Design or write | Improve the docs and the website (`apps/site`, `docs/`). |
+| Design or write | Improve the docs and the website (`apps/site`, `docs/`). Each [tutorial](docs/tutorials/README.md) is tested by hand; following one on your machine and reporting where it went wrong is a great first contribution. |
 | Test | Run the simulator on autoplay, find a scenario where the autopilot misbehaves, and file it with the URL (`lat`, `lon`, `dest`, `seed`) so it can be reproduced. |
 
 ## Setup
 
 ```bash
 git clone https://github.com/dhruvagrawat/TALOS && cd TALOS
-npm install
+npm run setup       # checks your tools, installs, creates .env (add --all for the app and ML)
 npm test            # must pass (includes the Rust ⇄ JavaScript parity tests)
+npm run check:docs  # if you touched Markdown: links, anchors and the tutorial format
 npm run dev         # Core :8080 (also serves the web apps) + Fleet :8090
 npm run serve:web   # static web apps only, :5173
 ```
@@ -98,6 +99,7 @@ cd apps/mobile && npm install && npx expo start    # scan the QR code with Expo 
 
 - Describe the behaviour change and how you tested it: a unit test, a simulator scenario URL, or a drive-log replay.
 - Include screenshots or GIFs for UI changes.
+- If you change how something is used, update its tutorial in `docs/tutorials/` (keep the format: the Time / You need / You'll learn line, numbered steps, "Check it worked" and "Troubleshooting"; `npm run check:docs` enforces it).
 - Keep pull requests focused. One behaviour change per pull request is easier to review and to revert.
 - Do not commit:
   - credentials

@@ -11,6 +11,7 @@ An open, camera-first, hardware-agnostic autonomy stack: a driving brain written
   <a href="https://talos.dhruvagrawat.com"><b>🌐 Website</b></a> ·
   <a href="https://talos.dhruvagrawat.com/drive"><b>🚗 Drive Delhi</b></a> ·
   <a href="#quick-start"><b>▶ Run it</b></a> ·
+  <a href="docs/tutorials/README.md"><b>Tutorials</b></a> ·
   <a href="#see-it-in-action">See it in action</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#whats-inside">What's inside</a> ·
@@ -21,9 +22,9 @@ An open, camera-first, hardware-agnostic autonomy stack: a driving brain written
   <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fdhruvagrawat%2FTALOS"><img src="https://vercel.com/button" alt="Deploy with Vercel" /></a>
 </p>
 
-<p align="center"><img src="docs/media/drive.gif" alt="The TALOS simulator: a white car with a cyan light bar drives itself through a city, follows a car and slows for a traffic light. Four camera feeds with detection boxes run along the bottom; the planner status, minimap and brain panels are overlaid." width="900" /></p>
+<p align="center"><img src="docs/media/delhi-drive.gif" alt="TALOS driving itself through central New Delhi, seen from a helicopter camera: real OpenStreetMap roads, a canal, trees and buildings. Left: speed, gear, pedals, steering and vehicle dynamics. Right: planner mode, next signal, the four camera feeds with detection boxes and the tracked people, cars and traffic lights with time to collision." width="900" /></p>
 
-<p align="center"><sub>Real footage of the simulator. Nobody is driving: the Rust brain sees the city only through the car's four virtual cameras.</sub></p>
+<p align="center"><sub>Real footage of the Delhi simulator. Nobody is driving: the Rust brain sees the city only through the car's four virtual cameras.</sub></p>
 
 ---
 
@@ -63,6 +64,17 @@ Real OpenStreetMap geometry at 1:1, compiled by `tools/osm` into streamed 512 m 
 <td width="25%"><img src="docs/media/mobile-map.jpg" alt="App, Map tab: OpenStreetMap with the planned route, the car and a tracked object" /></td>
 <td width="25%"><img src="docs/media/mobile-sensors.jpg" alt="App, Sensors tab: live camera thumbnails from the simulator with fps, bandwidth, latency and health" /></td>
 <td width="25%"><img src="docs/media/mobile-record.jpg" alt="App, Record tab: parked calibration and start recording, with mount height, privacy trim and licence" /></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="34%"><img src="docs/media/mobile-demo.gif" alt="App with the built-in demo car: hold to engage, the car speeds up to 50 km/h, the map shows the route, the sensors tab lists the cameras, then a simulated front-camera fault triggers a minimal-risk stop that brings the car to a halt" /></td>
+<td>
+
+**Hold to engage, then watch the safety chain.** The demo car in the app (no hardware needed): hold the button for a second to engage, check the route on the map and the camera health on the Sensors tab, then simulate a front-camera fault from Settings. The supervisor goes to **MRM** (minimal-risk manoeuvre), brakes at a controlled 3 m/s² and tells the driver to take over.
+
+</td>
 </tr>
 </table>
 
@@ -115,7 +127,9 @@ Dashcams, IP cameras and GoPros join the same way through `npm run camera:bridge
 
 ### The website
 
-The website (`apps/site`, React + Tailwind, prerendered) carries the full documentation, the contribution guide (record a drive, calibrate, upload), and pages for the simulator, the data format, the AI stack and the app. Every page is static HTML with its own title, description, Open Graph card and structured data, plus a sitemap. It deploys to Vercel with one click, together with the simulator and the browser apps.
+<img src="docs/media/website.gif" alt="The TALOS website: the home page hero and the driving-loop diagram, then the tutorials index in the docs, then the contribute page" width="900" />
+
+The website (`apps/site`, React + Tailwind, prerendered) carries the full documentation, the contribution guide (record a drive, calibrate, upload), and pages for the simulator, the data format, the AI stack and the app. Every page is static HTML with its own title, description, Open Graph card and structured data, plus a sitemap. It deploys to Vercel with one click, together with the simulator and the browser apps. Live at [talos.dhruvagrawat.com](https://talos.dhruvagrawat.com).
 
 ## How it works
 
@@ -296,12 +310,15 @@ The budget at 20 Hz is 50 000 µs, so the brain uses well under 0.1 % of it. Wha
 ```bash
 git clone https://github.com/dhruvagrawat/TALOS
 cd TALOS
-npm install
-npm run dev
+npm run setup        # checks your tools, installs, creates .env; add --all for the app and ML
+npm run dev          # then open http://localhost:8080
 ```
+
+`npm run doctor` re-checks your setup at any time: tools, the prebuilt brain, the Delhi world files and free ports.
 
 | Open | What you get |
 | --- | --- |
+| http://localhost:8080 | Launcher: live status of Core and Fleet, links to every app |
 | http://localhost:8080/apps/web/sim/?brain=core | The simulator, now driven **by TALOS Core** over WebSocket |
 | http://localhost:8080/apps/web/app/ | Driver app: map, route, engage, live feeds, hazard reports |
 | http://localhost:8080/apps/web/camera/ | Camera node: open it on a phone (phones need HTTPS, see [SENSORS.md](docs/SENSORS.md)) |
@@ -318,7 +335,8 @@ npm run camera:bridge -- --input rtsp://user:pass@192.168.1.50/stream1 --positio
 **The Android app** (Expo Go on your phone):
 
 ```bash
-cd apps/mobile && npm install && npx expo start
+npm run setup -- --mobile
+cd apps/mobile && npx expo start
 ```
 
 Scan the QR code with Expo Go. It opens in demo mode; in Settings, point it at `ws://<your-computer's-LAN-IP>:8080` to drive the real stack. [docs/MOBILE_APP.md](docs/MOBILE_APP.md)
@@ -326,7 +344,7 @@ Scan the QR code with Expo Go. It opens in demo mode; in Settings, point it at `
 **Training on a laptop** (Python 3.10+):
 
 ```bash
-cd ml && python -m venv .venv && . .venv/bin/activate && pip install -e ".[train]"
+npm run setup -- --ml-train && source ml/.venv/bin/activate && cd ml
 talos-ml collect --episodes 200 --out data/expert            # expert demonstrations, ~4 min
 talos-ml train bc --data data/expert --out runs/bc
 talos-ml train dagger --init runs/bc --data data/expert --out runs/dagger
@@ -346,6 +364,26 @@ Full guide: [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md)
 | click minimap / `R` | Set / random destination | `H` | Help |
 
 URL options: `?brain=core` (TALOS Core drives) · `?engine=js` (JavaScript brain) · `?cam=hood|orbit|top|cinematic` · `?hour=19.5` · `?traffic=40` · `?seed=7` · `?autoplay=0` · `?lowres`. More: [docs/SIMULATOR.md](docs/SIMULATOR.md)
+
+## Tutorials
+
+Step-by-step guides. Each starts from a fresh clone, says what you need, and ends with a check that it worked. Every one was run end to end while it was written.
+
+| | Tutorial | Time |
+| --- | --- | --- |
+| 1 | [Drive New Delhi in your browser](docs/tutorials/01-drive-delhi.md) | 10 min |
+| 2 | [Run the whole stack: TALOS Core drives the simulator](docs/tutorials/02-run-the-stack.md) | 15 min |
+| 3 | [Turn a phone, webcam or dashcam into a camera](docs/tutorials/03-phone-as-camera.md) | 20 min |
+| 4 | [Control the car from the Android app](docs/tutorials/04-mobile-app.md) | 20 min |
+| 5 | [Record a drive with your phone and contribute it](docs/tutorials/05-record-a-drive.md) | 10 min + drive |
+| 6 | [Import dashcam footage](docs/tutorials/06-import-dashcam.md) | 15 min |
+| 7 | [Train a driving policy on your laptop](docs/tutorials/07-train-a-policy.md) | 30 min |
+| 8 | [Ask the docs with a local model (RAG)](docs/tutorials/08-ask-the-docs.md) | 15 min |
+| 9 | [Plug in a real object detector](docs/tutorials/09-real-detector.md) | 20 min |
+| 10 | [Build your own city from OpenStreetMap](docs/tutorials/10-your-city.md) | 20 min |
+| 11 | [Shadow mode and writing a vehicle adapter](docs/tutorials/11-vehicle-adapter.md) | 30 min |
+| 12 | [Change the Rust brain](docs/tutorials/12-change-the-brain.md) | 30 min |
+| 13 | [Deploy the website and simulators to Vercel](docs/tutorials/13-deploy.md) | 10 min |
 
 ## Monorepo
 
@@ -371,15 +409,16 @@ talos/
 │   └── fleet/             TALOS Fleet, the master server: rides, hazard map, KPIs
 ├── ml/                    talos_ml: driving gym, BC/DAgger/PPO, eval gates, ONNX, data tools, RAG; YOLO service
 ├── tools/osm/             OpenStreetMap fetch + compile into simulator worlds
-├── scripts/               dev orchestrator, static server, camera bridge, website build, brain build + benchmark
-└── docs/                  guides, plus the GIFs in docs/media/
+├── scripts/               setup + doctor, dev orchestrator, static server, camera bridge, website build, docs check, brain build + benchmark
+└── docs/                  reference guides, tutorials/ (step by step), and the GIFs in docs/media/
 ```
 
 ## Documentation
 
 | | |
 | --- | --- |
-| [Getting started](docs/GETTING_STARTED.md) | Install, run, connect phones and cameras |
+| [Getting started](docs/GETTING_STARTED.md) | Prerequisites, one-command setup, run every part, tests, configuration |
+| [Tutorials](docs/tutorials/README.md) | 13 step-by-step walkthroughs |
 | [Architecture](docs/ARCHITECTURE.md) | Components, data flow, timing budget, coordinate frames |
 | [Sensors & cameras](docs/SENSORS.md) | Supported sources, mounting, calibration, bandwidth, HTTPS |
 | [Perception & planning](docs/PERCEPTION_AND_PLANNING.md) | The maths: ranging, tracking, routing, pure pursuit, IDM, AEB |

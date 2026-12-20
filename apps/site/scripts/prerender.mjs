@@ -25,6 +25,20 @@ const BRANCH = 'main';
 export const DOCS = [
   { slug: 'getting-started', file: 'docs/GETTING_STARTED.md', group: 'Start here' },
   { slug: 'architecture', file: 'docs/ARCHITECTURE.md', group: 'Start here' },
+  { slug: 'tutorials', file: 'docs/tutorials/README.md', group: 'Tutorials' },
+  { slug: 'tutorial-01-drive-delhi', file: 'docs/tutorials/01-drive-delhi.md', group: 'Tutorials' },
+  { slug: 'tutorial-02-run-the-stack', file: 'docs/tutorials/02-run-the-stack.md', group: 'Tutorials' },
+  { slug: 'tutorial-03-phone-as-camera', file: 'docs/tutorials/03-phone-as-camera.md', group: 'Tutorials' },
+  { slug: 'tutorial-04-mobile-app', file: 'docs/tutorials/04-mobile-app.md', group: 'Tutorials' },
+  { slug: 'tutorial-05-record-a-drive', file: 'docs/tutorials/05-record-a-drive.md', group: 'Tutorials' },
+  { slug: 'tutorial-06-import-dashcam', file: 'docs/tutorials/06-import-dashcam.md', group: 'Tutorials' },
+  { slug: 'tutorial-07-train-a-policy', file: 'docs/tutorials/07-train-a-policy.md', group: 'Tutorials' },
+  { slug: 'tutorial-08-ask-the-docs', file: 'docs/tutorials/08-ask-the-docs.md', group: 'Tutorials' },
+  { slug: 'tutorial-09-real-detector', file: 'docs/tutorials/09-real-detector.md', group: 'Tutorials' },
+  { slug: 'tutorial-10-your-city', file: 'docs/tutorials/10-your-city.md', group: 'Tutorials' },
+  { slug: 'tutorial-11-vehicle-adapter', file: 'docs/tutorials/11-vehicle-adapter.md', group: 'Tutorials' },
+  { slug: 'tutorial-12-change-the-brain', file: 'docs/tutorials/12-change-the-brain.md', group: 'Tutorials' },
+  { slug: 'tutorial-13-deploy', file: 'docs/tutorials/13-deploy.md', group: 'Tutorials' },
   { slug: 'perception-and-planning', file: 'docs/PERCEPTION_AND_PLANNING.md', group: 'The system' },
   { slug: 'safety', file: 'docs/SAFETY.md', group: 'The system' },
   { slug: 'sensors', file: 'docs/SENSORS.md', group: 'The system' },
@@ -55,6 +69,15 @@ const slugify = (s) =>
     .replace(/[^\w\s-]/g, '')
     .trim()
     .replace(/\s+/g, '-');
+// marked's inline output is HTML; titles and TOC labels are rendered as text by React, so decode them
+const unhtml = (s) =>
+  String(s)
+    .replace(/<[^>]+>/g, '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&#x27;/g, "'")
+    .replace(/&amp;/g, '&');
 const plain = (md) =>
   md
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
@@ -93,14 +116,14 @@ function renderDoc(entry) {
       heading({ tokens, depth }) {
         const text = this.parser.parseInline(tokens);
         if (depth === 1) {
-          if (!title) title = plain(text);
+          if (!title) title = plain(unhtml(text));
           return ''; // the page renders its own <h1>
         }
         let id = slugify(text) || 'section';
         const n = used.get(id) ?? 0;
         used.set(id, n + 1);
         if (n) id += '-' + n;
-        if (depth <= 3) toc.push({ id, text: plain(text.replace(/<[^>]+>/g, '')), level: depth });
+        if (depth <= 3) toc.push({ id, text: plain(unhtml(text)), level: depth });
         return `<h${depth} id="${id}"><a class="anchor" href="#${id}" aria-hidden="true" tabindex="-1">#</a>${text}</h${depth}>\n`;
       },
       link({ href, title: t, tokens }) {

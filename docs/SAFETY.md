@@ -37,8 +37,9 @@ stateDiagram-v2
 4. **Rate limits.** Steering ≤ 0.7 rad/s at the road wheel; increasing acceleration ≤ 4 m/s³. **Braking is never rate-limited.**
 5. **Bounded commands.** |steer| ≤ 0.6 rad, acceleration within [−8, +2] m/s².
 6. **Latched faults.** After an MRM the vehicle stays stopped until a human acknowledges.
+7. **No engagement without an actuation path.** Core refuses to engage while the vehicle adapter reports `connected = false`. If the adapter disconnects while engaged, Core disengages at once with `vehicle link lost`, because a command it can't deliver can't stop the car either, and the apps alert the driver.
 
-The test suite (`packages/autopilot/test/autopilot.test.js`) exercises each guarantee, plus planner scenarios: red lights (including flickering detections), crossing pedestrians, stopped vehicles requiring AEB.
+The test suite (`packages/autopilot/test/autopilot.test.js`, and `services/core/test/core.test.js` for rule 7) exercises each guarantee, plus planner scenarios: red lights (including flickering detections), crossing pedestrians, stopped vehicles requiring AEB.
 
 ## Operational rules for real-vehicle experiments
 

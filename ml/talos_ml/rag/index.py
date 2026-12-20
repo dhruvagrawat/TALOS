@@ -29,7 +29,9 @@ from .. import REPO_ROOT
 DEFAULT_INDEX = REPO_ROOT / "ml" / ".rag"
 OLLAMA = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
 TOKEN = re.compile(r"[a-z0-9]+(?:[._-][a-z0-9]+)*")
-STOP = set("a an and are as at be by for from has have in is it its of on or that the this to was were will with you your we our not can".split())
+STOP = set(("a an and are as at be by for from has have in is it its of on or that the this to was were will with you your we our not can "
+             "how do does did what which when where why who whom me my mine should would could into about there their them "
+             "if then than so but also any some all just get got use used using want need i").split())
 
 
 SUFFIXES = ("ational", "ations", "ation", "ingly", "ings", "ing", "ness", "ments", "ment", "ities", "ity", "ies", "ied",
@@ -41,8 +43,11 @@ def stem(t: str) -> str:
     if len(t) <= 4 or not t.isalpha():
         return t
     for suf in SUFFIXES:
-        if t.endswith(suf) and len(t) - len(suf) >= 4:
+        if t.endswith(suf) and len(t) - len(suf) >= 3:
             t = t[: -len(suf)]
+            # 'stopping' → 'stopp' → 'stop', but keep 'll', 'ss', 'zz' ('called' → 'call')
+            if suf in ("ing", "ings", "ed", "er", "ers") and len(t) >= 4 and t[-1] == t[-2] and t[-1] not in "lsz":
+                t = t[:-1]
             break
     if t.endswith("e") and len(t) > 4:
         t = t[:-1]
@@ -183,7 +188,8 @@ class Index:
         self.chunks = chunks
         self.vectors = vectors
         self.meta = meta or {}
-        self._docs = [tokenize(c.title + " " + c.title + " " + c.text) for c in chunks]  # title counts twice
+        # the section title counts three times: a chunk *about* a topic beats one that mentions it
+        self._docs = [tokenize(" ".join([c.title] * 3 + [c.text])) for c in chunks]
         self._df = Counter(t for d in self._docs for t in set(d))
         self._avg = sum(len(d) for d in self._docs) / max(1, len(self._docs))
         self._tf = [Counter(d) for d in self._docs]

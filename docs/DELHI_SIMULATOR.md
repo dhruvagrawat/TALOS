@@ -11,7 +11,7 @@
 
 The car has a realistic vehicle model. The two side rails show everything the car and the autopilot know.
 
-![Driving in the simulator](media/drive.gif)
+![TALOS driving through central New Delhi in the simulator](media/delhi-drive.gif)
 
 ## Run it
 

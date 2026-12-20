@@ -183,7 +183,7 @@ npx expo start --web                                # browser preview (map in an
 
 The screenshots on the website are taken from this browser preview, connected to a real Core with the simulator attached.
 
-To build a standalone APK instead of using Expo Go: `npx eas build -p android --profile preview` (needs a free Expo account), or `npx expo prebuild && cd android && ./gradlew assembleRelease`.
+To build a standalone APK instead of using Expo Go: `npx eas-cli build -p android --profile preview` (needs a free Expo account; the `preview` profile in `eas.json` builds an installable APK), or `npx expo prebuild && cd android && ./gradlew assembleRelease`.
 
 ## Troubleshooting
 

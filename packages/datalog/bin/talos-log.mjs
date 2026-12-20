@@ -4,8 +4,9 @@
  *
  *   talos-log report  drive.talos.zip                 quality, calibration and driving metrics
  *   talos-log validate drive.talos.zip                exit code 1 if invalid
- *   talos-log import  --track ride.gpx [--video front.mp4] [--camera front] [--fov 120]
- *                     [--height 1.3 (camera mount height, m)] [--offset 0] [--source dashcam] [--out ride.talos.zip]
+ *   talos-log import  --track ride.gpx|.nmea|.csv [--video front.mp4] [--camera front (name)] [--position front|rear|left|right]
+ *                     [--fov 120] [--height 1.3 (camera mount height, m)] [--offset 0 (s: video start on the track clock)]
+ *                     [--source dashcam] [--out ride.talos.zip]
  *   talos-log privacy drive.talos.zip [--trim 200] [--zone lat,lon,radiusM[;lat,lon,radiusM…]] [--out private.talos.zip]
  *   talos-log upload  drive.talos.zip [--fleet http://localhost:8090] [--token …]
  */
@@ -144,12 +145,14 @@ async function main() {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(`fleet refused the upload (${res.status}): ${body.error ?? JSON.stringify(body)}`);
-      console.log(`uploaded: ${body.id} · score ${body.score} (${body.grade}) · ${body.accepted ? 'accepted' : 'kept for review'}`);
+      if (body.duplicate) console.log(`already uploaded: ${body.id ?? log.manifest.id} · the fleet kept the first copy`);
+      else console.log(`uploaded: ${body.id} · score ${body.score} (${body.grade}) · ${body.accepted ? 'accepted' : 'kept for review'}`);
       break;
     }
     default:
-      console.log('usage: talos-log <report|validate|import|privacy|upload> …  (see the header of bin/talos-log.mjs)');
-      process.exitCode = cmd ? 2 : 0;
+      if (cmd && !['help', '--help', '-h'].includes(cmd)) console.error(`unknown command "${cmd}"\n`);
+      console.log((await readFile(new URL(import.meta.url), 'utf8')).split('*/')[0].replace(/^#!.*\n\/\*\*\n?/, '').replace(/^ \* ?/gm, ''));
+      process.exitCode = cmd && !['help', '--help', '-h'].includes(cmd) ? 2 : 0;
   }
 }
 

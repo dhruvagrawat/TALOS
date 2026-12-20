@@ -56,6 +56,10 @@ jobs:
       - name: Syntax-check browser apps
         run: |
           for f in $(find apps/web scripts packages/brain/src -name '*.js' -o -name '*.mjs'); do node --check "$f" || exit 1; done
+      - name: Docs (links, anchors, tutorial format)
+        run: npm run check:docs
+      - name: Setup health check
+        run: npm run doctor
       - name: Python syntax (ml/)
         run: python3 -m py_compile ml/serve/server.py ml/rag/ride_memory.py
       - name: Build static site

@@ -73,6 +73,10 @@
 .prose-talos h4 { color: #fff; font-size: 1rem; font-weight: 600; }
 .prose-talos a { color: var(--color-accent); text-decoration: underline; text-decoration-color: rgb(46 230 214 / 0.35); text-underline-offset: 3px; }
 .prose-talos a:hover { text-decoration-color: var(--color-accent); }
+.prose-talos :is(h2, h3, h4) { position: relative; }
+.prose-talos a.anchor { position: absolute; left: -1.1em; width: 1em; color: var(--color-mute); text-decoration: none; opacity: 0; transition: opacity 0.15s; }
+.prose-talos :is(h2, h3, h4):hover a.anchor, .prose-talos a.anchor:focus-visible { opacity: 1; }
+.prose-talos a.anchor:hover { color: var(--color-accent); }
 .prose-talos strong { color: #fff; font-weight: 600; }
 .prose-talos code { font-family: var(--font-mono); font-size: 0.86em; background: rgb(255 255 255 / 0.06); border: 1px solid var(--color-line); padding: 0.1em 0.38em; border-radius: 6px; color: #e6edf2; }
 .prose-talos pre { background: var(--color-ink-2); border: 1px solid var(--color-line); border-radius: 14px; padding: 1.1em 1.2em; overflow-x: auto; font-size: 13px; line-height: 1.65; }

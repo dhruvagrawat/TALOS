@@ -89,6 +89,7 @@ export function DocView({ doc, nav }: { doc: DocPage; nav: DocNavItem[] }) {
             <span>/</span>
             <span className="text-fg-2">{doc.group}</span>
           </nav>
+          <h1 className="mb-8 font-display text-4xl font-bold leading-tight tracking-tight text-white sm:text-[2.6rem]">{doc.title}</h1>
           {/* server-rendered markdown; on the client the existing HTML is kept as is */}
           <div id="doc-body" className="prose-talos" dangerouslySetInnerHTML={{ __html: doc.html }} suppressHydrationWarning />
           <div className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-8">

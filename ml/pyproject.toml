@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "TALOS machine learning: driving environment on real OpenStreetMap roads, imitation and reinforcement learning, perception data tools, model gates and a local retrieval assistant. Laptop-first."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
 authors = [{ name = "Dhruv Agrawat" }]
 dependencies = ["numpy>=1.24"]
 

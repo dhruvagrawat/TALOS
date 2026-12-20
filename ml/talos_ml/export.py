@@ -33,7 +33,38 @@ def export_onnx(run_dir: str | Path, out: str | Path) -> Path:
         raise SystemExit("ONNX export needs onnx and onnxscript: pip install -e '.[train]'") from e
     torch.onnx.export(Actor(pol.actor).eval(), torch.zeros(1, OBS_DIM), str(out), input_names=["obs"], output_names=["action"],
                       dynamic_axes={"obs": {0: "batch"}, "action": {0: "batch"}}, opset_version=17)
+    _verify(out, lambda x: np.tanh(pol.actor(torch.as_tensor(x)).detach().numpy()), "onnx")
     return out
+
+
+def _probe(n: int = 256) -> np.ndarray:
+    """Observation-shaped inputs that cover the range a policy sees (normalised features)."""
+    rng = np.random.default_rng(0)
+    return rng.uniform(-2.0, 2.0, size=(n, OBS_DIM)).astype(np.float32)
+
+
+def _verify(path: Path, reference, kind: str, tol: float = 1e-4) -> float:
+    """Run the exported file and compare it with the policy it came from; refuse a bad export."""
+    x = _probe()
+    want = reference(x)
+    if kind == "onnx":
+        try:
+            import onnxruntime as ort
+        except ImportError:
+            print("  (onnxruntime not installed: the ONNX file was not checked)")
+            return float("nan")
+        got = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"]).run(None, {"obs": x})[0]
+    else:
+        doc = json.loads(Path(path).read_text())
+        h = x.astype(np.float64)
+        for layer in doc["layers"]:
+            h = np.tanh(h @ np.asarray(layer["W"]) + np.asarray(layer["b"]))  # W is (in, out), as in policy.npz
+        got = h
+    diff = float(np.max(np.abs(np.asarray(got) - want)))
+    if not diff <= tol:
+        raise SystemExit(f"{kind} export does not match the trained policy (max difference {diff:.2e}); not using it")
+    print(f"  checked: {kind} output matches the trained policy (max difference {diff:.1e} over {len(x)} inputs)")
+    return diff
 
 
 def export_json(run_dir: str | Path, out: str | Path) -> Path:
@@ -47,4 +78,8 @@ def export_json(run_dir: str | Path, out: str | Path) -> Path:
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(doc))
+    from .policy import NumpyPolicy
+
+    ref = NumpyPolicy(d)
+    _verify(out, lambda x: np.stack([ref(o) for o in x]), "json")
     return out

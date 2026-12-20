@@ -89,6 +89,13 @@ export class Brain {
   }
 
   engage() {
+    // an adapter whose actuation path is down can't carry out a single command, let alone a
+    // minimal-risk stop: never engage on it
+    if (this.vehicle.connected === false) {
+      const res = { ok: false, reason: `vehicle not connected (${this.vehicle.name} adapter)` };
+      this.#event('engage-refused', res.reason);
+      return res;
+    }
     const res = this.autopilot.engage(Date.now());
     if (!res.ok) this.#event('engage-refused', res.reason);
     else this.#startRide();
@@ -106,6 +113,12 @@ export class Brain {
   tick() {
     const started = performance.now();
     const now = Date.now();
+    if (this.autopilot.safety.active && this.vehicle.connected === false) {
+      // the actuation path dropped while engaged: TALOS can no longer steer or brake, so hand
+      // control back at once and say why (the driver app and Android app alert on this)
+      this.autopilot.disengage(`vehicle link lost (${this.vehicle.name} adapter)`);
+      this.#event('vehicle-lost', `vehicle adapter ${this.vehicle.name} disconnected while engaged`);
+    }
     const loc = this.localization;
     if (!loc.fresh(now)) {
       // no pose -> nothing to plan; still run the supervisor so watchdogs fire

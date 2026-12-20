@@ -39,3 +39,20 @@ def test_ask_without_a_model_returns_passages(monkeypatch):
     r = ask_mod.ask("how long is green", idx, backend="ollama")
     assert r["answer"] is None and r["passages"][0]["title"] == "Signals"
     assert "[1] Signals" in build_prompt("q", idx.search("green"))
+
+
+def test_docs_retrieval_quality():
+    """Questions in plain English find the section that is about them, not one that only mentions them."""
+    from talos_ml.rag.index import Index, stem
+
+    assert stem("stopping") == stem("stops") == "stop" and stem("called") == "call"
+    ix = Index.build(embed="none")
+    cases = {
+        "safety supervisor stop": "Safety",
+        "how do I calibrate a dashcam": "Recording",
+        "how do I deploy the website": "Deploy",
+        "pure pursuit look-ahead": "pure pursuit",
+    }
+    for q, want in cases.items():
+        top = ix.search(q, k=1)[0][0].title
+        assert want.lower() in top.lower(), (q, top)

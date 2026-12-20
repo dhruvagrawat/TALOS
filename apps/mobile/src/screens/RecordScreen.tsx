@@ -1,13 +1,16 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import * as Sharing from 'expo-sharing';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Header } from '../components/Header';
 import { Bar, Button, Card, Chip, KV, Row, Stat } from '../components/ui';
 import { bytes, dash, dist, duration, num, speed, speedUnit } from '../lib/format';
 import { calibrate, deleteDrive, driveFile, listDrives, PhoneRecorder, recoverDrive, uploadDrive, type Calibration, type DriveSummary, type LiveStats } from '../lib/recorder';
 import { useTalos } from '../lib/store';
 import { C, mono } from '../theme';
+
+// The web preview has no app file storage and no motion sensors: recording needs the app on a phone.
+const WEB = Platform.OS === 'web';
 
 const GRADE_COLOR: Record<string, string> = { A: C.go, B: C.accent, C: C.signal, D: C.signal, F: C.stop };
 
@@ -28,6 +31,7 @@ export function RecordScreen() {
   const rec = useRef<PhoneRecorder | null>(null);
 
   const refresh = useCallback(() => {
+    if (WEB) return;
     try {
       const { summaries, unfinished: u } = listDrives();
       setDrives(summaries);
@@ -143,6 +147,7 @@ export function RecordScreen() {
               <Text style={styles.p}>
                 Mount the phone firmly (windscreen or dash, upright), plug in a charger and keep this app open. Never handle the phone while driving.
               </Text>
+              {WEB ? <Text style={[styles.p, { color: C.signal }]}>This is the web preview: recording needs the app on an Android phone (Expo Go), where it can store drives and read the motion sensors.</Text> : null}
             </Card>
 
             <Card title="1 · Parked calibration" right={cal ? <Chip text={cal.ok ? 'OK' : 'CHECK'} color={cal.ok ? C.go : C.signal} filled /> : undefined}>
@@ -155,7 +160,7 @@ export function RecordScreen() {
                   <Text style={[styles.p, { marginTop: 8, color: cal.ok ? C.fg2 : C.signal }]}>{cal.message}</Text>
                 </View>
               ) : null}
-              <Button title={calibrating ? 'Measuring… keep still' : cal ? 'Calibrate again' : 'Calibrate (4 s)'} onPress={runCalibration} disabled={calibrating} />
+              <Button title={calibrating ? 'Measuring… keep still' : cal ? 'Calibrate again' : 'Calibrate (4 s)'} onPress={runCalibration} disabled={WEB || calibrating} />
             </Card>
 
             <Card title="2 · Drive">
@@ -163,7 +168,7 @@ export function RecordScreen() {
               <KV k="Privacy trim" v={settings.trimEndsM ? `${settings.trimEndsM} m cut from each end` : 'off'} color={settings.trimEndsM ? undefined : C.signal} />
               <KV k="Private zones" v={String(settings.privateZones.length)} />
               <KV k="Licence" v={settings.license} />
-              <Button title={busy ? 'Starting…' : 'Start recording'} kind="primary" onPress={start} disabled={busy || calibrating} />
+              <Button title={busy ? 'Starting…' : 'Start recording'} kind="primary" onPress={start} disabled={WEB || busy || calibrating} />
               {!cal ? <Text style={styles.hint}>You can skip calibration; the drive will score a little lower on IMU.</Text> : null}
             </Card>
           </>

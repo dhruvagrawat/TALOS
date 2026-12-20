@@ -167,3 +167,35 @@ test('static hosting serves the web apps and blocks everything else', async () =
     await core.close();
   }
 });
+
+test('vehicle link: no engage without an actuation path; losing it while engaged disengages', async () => {
+  const core = await createCore({ port: 0, host: '127.0.0.1', log: 'silent', vehicle: 'sim', fleetUrl: '' });
+  const base = `127.0.0.1:${core.port}`;
+  try {
+    // no simulator attached: the sim adapter has no socket, so it reports connected = false
+    const refused = await (await fetch(`http://${base}/api/engage`, { method: 'POST', body: '{}' })).json();
+    assert.equal(refused.ok, false);
+    assert.match(refused.reason, /vehicle not connected/);
+
+    const sim = await open(`ws://${base}/ws/sim`);
+    const hello = nextMessage(sim, (m) => m.type === 'hello');
+    sim.send(JSON.stringify({ type: 'hello', role: 'vehicle', geo: { lat0: 37.7749, lon0: -122.4194 }, graph: grid().toJSON(), cameras: [{ id: 'sim-front', position: 'front', width: 640, height: 360, fov: 90 }] }));
+    await hello;
+    const car = { x: 30, y: 1.75, yaw: 0, v: 0 };
+    const tickSim = () => sim.send(JSON.stringify({ type: 'sim_state', pose: car, speed: 0, detections: { 'sim-front': [] } }));
+    tickSim();
+    await sleep(100);
+    await fetch(`http://${base}/api/destination`, { method: 'POST', body: JSON.stringify({ x: 200, y: 100 }) });
+    tickSim();
+    const eng = await (await fetch(`http://${base}/api/engage`, { method: 'POST', body: '{}' })).json();
+    assert.equal(eng.ok, true, JSON.stringify(eng));
+
+    sim.close(); // the actuation path drops while engaged
+    await sleep(250);
+    const s = await (await fetch(`http://${base}/api/status`)).json();
+    assert.equal(s.safety.state, 'DISENGAGED');
+    assert.match(s.safety.reason, /vehicle link lost/);
+  } finally {
+    await core.close();
+  }
+});
