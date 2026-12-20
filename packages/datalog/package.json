@@ -1,0 +1,14 @@
+{
+  "name": "@talos/datalog",
+  "version": "0.1.0",
+  "description": "TALOS Drive Log: one format for drives recorded by the simulator, phones, dashcams and cars — with validation, calibration and quality metrics, privacy filters and importers (GPX, NMEA, CSV).",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "bin": {
+    "talos-log": "bin/talos-log.mjs"
+  },
+  "license": "MIT"
+}

@@ -1,11 +1,14 @@
 {
   "name": "@talos/fleet",
   "version": "0.1.0",
-  "description": "TALOS Fleet — the master server. Collects ride reports from every vehicle and serves a shared hazard map for future rides.",
+  "description": "TALOS Fleet \u2014 the master server. Collects ride reports from every vehicle and serves a shared hazard map for future rides.",
   "type": "module",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/index.js"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "@talos/datalog": "0.1.0"
+  }
 }

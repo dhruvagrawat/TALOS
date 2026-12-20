@@ -1,0 +1,24 @@
+{
+  "delhi": {
+    "name": "Delhi NCT",
+    "description": "National Capital Territory of Delhi with the edges of Gurugram, Noida and Ghaziabad",
+    "bbox": [28.40, 76.83, 28.89, 77.35],
+    "fetchStep": 0.05,
+    "origin": [28.6315, 77.2167],
+    "spawn": { "name": "Connaught Place, Outer Circle", "lat": 28.6304, "lon": 77.2177 },
+    "drivingSide": "left",
+    "country": "IN",
+    "defaultSpeedKmh": { "motorway": 100, "trunk": 70, "primary": 60, "secondary": 50, "tertiary": 40, "residential": 30, "service": 20 }
+  },
+  "new-delhi-core": {
+    "name": "New Delhi (central)",
+    "description": "Connaught Place, India Gate, Lutyens' Delhi, ITO — a small region for quick tests",
+    "bbox": [28.56, 77.16, 28.66, 77.27],
+    "fetchStep": 0.05,
+    "origin": [28.6315, 77.2167],
+    "spawn": { "name": "Connaught Place, Outer Circle", "lat": 28.6304, "lon": 77.2177 },
+    "drivingSide": "left",
+    "country": "IN",
+    "defaultSpeedKmh": { "motorway": 100, "trunk": 70, "primary": 60, "secondary": 50, "tertiary": 40, "residential": 30, "service": 20 }
+  }
+}

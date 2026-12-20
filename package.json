@@ -17,7 +17,7 @@
     "start:core": "npm run start -w @talos/core",
     "start:fleet": "npm run start -w @talos/fleet",
     "serve:web": "node scripts/serve.mjs",
-    "test": "node --test packages/*/test/*.test.js services/*/test/*.test.js",
+    "test": "node --test packages/*/test/*.test.js services/*/test/*.test.js apps/web/sim/test/*.test.js",
     "camera:bridge": "node scripts/camera-bridge.mjs",
     "build:web": "node scripts/build-web.mjs",
     "build:brain": "node scripts/build-brain.mjs",

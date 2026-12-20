@@ -13,3 +13,4 @@ ml/.venv/
 .DS_Store
 target/
 .vercel/
+.osm-cache/
