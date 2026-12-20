@@ -261,12 +261,12 @@ const SIG = { red: new THREE.Color(0xff2a1f), amber: new THREE.Color(0xffb000), 
  * @param world world.json
  * @param opts  { names, detail: 'high'|'low' }
  */
-export function buildTile(tile, world, { names = [], detail = 'high' } = {}) {
+export function buildTile(tile, world, { names = [], detail = 'high', mats = null } = {}) {
   const T = world.tileSize;
   const { i, j } = tile;
   const ox = i * T;
   const oy = j * T;
-  const M = materials();
+  const M = mats ?? materials();
   const P = prims();
   const group = new THREE.Group();
   group.name = `tile_${i}_${j}`;
@@ -429,6 +429,11 @@ export function buildTile(tile, world, { names = [], detail = 'high' } = {}) {
         hz = z + 4.9;
       }
       heads.push({ x: hx, y: hy, z: hz, faceX: -tx, faceY: -ty, g: s.g, approachX: tx, approachY: ty, state: 'red', kerb: { x: px, y: py } });
+      // far-side head across the junction (visible to the first car at the stop line)
+      const fx = x + tx * 14 + nx * (hw + 0.9);
+      const fy = y + ty * 14 + ny * (hw + 0.9);
+      sigPoles.push({ x: fx, y: fy, z, sy: 4.2 });
+      heads.push({ x: fx, y: fy, z: z + 3.6, faceX: -tx, faceY: -ty, g: s.g, approachX: tx, approachY: ty, state: 'red', far: true });
       // stop line across the approach half (full width for one-way)
       if (detail === 'high') {
         const halfW = s.o === 1 ? hw : hw / 2;
@@ -534,7 +539,7 @@ export function buildTile(tile, world, { names = [], detail = 'high' } = {}) {
   }
   mesh(stationGeo, M.station, { shadow: true, receive: true });
   mesh(stationRoof, M.stationRoof, { shadow: true });
-  for (const l of labels) if (l.text) add(stationLabel(l));
+  if (typeof document !== 'undefined') for (const l of labels) if (l.text) add(stationLabel(l));
 
   // ---------------------------------------------------------------- buildings
   const bGeo = new Geo(true);
@@ -548,13 +553,9 @@ export function buildTile(tile, world, { names = [], detail = 'high' } = {}) {
     const h = b.h;
     const z0 = b.mh ?? 0;
     const rr = (b.r ?? 50) / 100;
-    if (b.c) {
-      try {
-        col.set(b.c);
-      } catch {
-        col.setHex(WALLS[Math.floor(rr * WALLS.length)]);
-      }
-    } else col.setHex(WALLS[Math.floor(rr * WALLS.length) % WALLS.length]);
+    const tag = b.c ? parseColour(b.c) : null;
+    if (tag != null) col.setHex(tag);
+    else col.setHex(WALLS[Math.floor(rr * WALLS.length) % WALLS.length]);
     if (b.k === 2) col.setHex(0x9a9a96);
     const wallC = col.clone();
     const roofC = col.clone().multiplyScalar(0.78);
@@ -628,7 +629,7 @@ export function buildTile(tile, world, { names = [], detail = 'high' } = {}) {
   }
   mesh(areaGeo, M.area, { receive: true });
   mesh(waterGeo, M.water);
-  add(groundGrid(ox, oy, T, tunnelSegs), { receive: true });
+  add(groundGrid(ox, oy, T, tunnelSegs, M.ground), { receive: true });
 
   // ---------------------------------------------------------------- trees (OSM, parks, avenues)
   const trees = [];
@@ -670,8 +671,8 @@ export function buildTile(tile, world, { names = [], detail = 'high' } = {}) {
   }
   add(instanced(P.trunk, M.trunk, kept.map((t) => ({ x: t.x, y: t.y, z: 0, sy: 2.4 + t.r * 2, sx: 1 + t.r * 0.6, sz: 1 + t.r * 0.6 }))));
   add(instanced(P.crown, M.crown, kept.map((t) => {
-    const s = 2.4 + t.r * 2.8;
-    return { x: t.x, y: t.y, z: 2.4 + t.r * 2 + s * 0.7, sx: s, sy: s * 0.8, sz: s, rot: t.r * 6, color: CROWNS[Math.floor(t.r * 997) % CROWNS.length] };
+    const s = 1.9 + t.r * 2.1;
+    return { x: t.x, y: t.y, z: 2.2 + t.r * 1.6 + s * 0.75, sx: s, sy: s * 0.85, sz: s, rot: t.r * 6, color: CROWNS[Math.floor(t.r * 997) % CROWNS.length] };
   }), { colors: true }), { shadow: true });
 
   // ---------------------------------------------------------------- street lamps (+ night light pools)
@@ -747,6 +748,16 @@ export function buildTile(tile, world, { names = [], detail = 'high' } = {}) {
 }
 
 // ------------------------------------------------------------------ helpers
+const EXTRA_COLOURS = { saffron: 0xf4c430, cream: 0xf3e5c0, beige: 0xd9c7a8, maroon: 0x800000, terracotta: 0xc8643c, sandstone: 0xd2a679, brick: 0xa0522d };
+/** OSM building:colour → hex (first of 'a;b' lists; bare hex; CSS names; a few Delhi extras) */
+function parseColour(v) {
+  let c = String(v).split(';')[0].trim().toLowerCase();
+  if (/^[0-9a-f]{6}$/.test(c)) c = `#${c}`;
+  if (/^#[0-9a-f]{3}([0-9a-f]{3})?$/.test(c)) return new THREE.Color(c).getHex();
+  if (EXTRA_COLOURS[c] != null) return EXTRA_COLOURS[c];
+  if (THREE.Color.NAMES[c] != null) return THREE.Color.NAMES[c];
+  return null;
+}
 function fillPolygon(geo, outer, holes, z, c) {
   let tris;
   try {
@@ -761,7 +772,7 @@ function fillPolygon(geo, outer, holes, z, c) {
 }
 
 /** ground of one tile as a 16 m grid, leaving holes over open underpasses */
-function groundGrid(ox, oy, T, tunnelSegs) {
+function groundGrid(ox, oy, T, tunnelSegs, mat) {
   const C = 16;
   const n = T / C;
   const geo = new Geo();
@@ -794,7 +805,7 @@ function groundGrid(ox, oy, T, tunnelSegs) {
     }
   }
   const g = geo.build();
-  return g ? new THREE.Mesh(g, materials().ground) : null;
+  return g ? new THREE.Mesh(g, mat) : null;
 }
 
 export function segDist(x, y, s) {

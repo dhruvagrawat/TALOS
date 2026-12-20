@@ -82,6 +82,27 @@ export class OsmGraph {
     this.#buildIndex();
   }
 
+  /** all edges touching a node (either direction, regardless of one-way) */
+  incident(node) {
+    if (!this._inc) {
+      const lists = Array.from({ length: this.n }, () => []);
+      for (let k = 0; k < this.m; k++) {
+        lists[this.ea[k]].push(k);
+        if (this.eb[k] !== this.ea[k]) lists[this.eb[k]].push(k);
+      }
+      this._inc = lists;
+    }
+    return this._inc[node];
+  }
+  /** unit direction of travel along edge k when arriving at `node` (one of its ends) */
+  endDirection(k, node) {
+    const rev = node === this.ea[k];
+    const pts = this.points(k, rev);
+    const a = pts[Math.max(0, pts.length - 2)];
+    const b = pts[pts.length - 1];
+    const L = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    return [(b.x - a.x) / L, (b.y - a.y) / L];
+  }
   rank(k) {
     return RANK[this.classes[this.cls[k]].replace('_link', '')] ?? 6;
   }

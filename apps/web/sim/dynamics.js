@@ -119,6 +119,7 @@ export class VehicleDynamics {
     const p = this.p;
     const s = this.s;
     s.grade = grade;
+    s.reverse = !!u.reverse;
     s.throttle = clamp(u.throttle ?? 0, 0, 1);
     s.brake = clamp(u.brake ?? 0, 0, 1);
     const target = clamp(u.steer ?? 0, -p.maxSteer, p.maxSteer);
@@ -152,6 +153,7 @@ export class VehicleDynamics {
     let drive = (engineT * multiplier * ratio() * p.driveline) / p.wheelRadius;
     if (Math.abs(s.vx) < 0.3 && s.throttle < 0.02) drive = Math.max(0, drive); // no engine braking pushing backwards at rest
     if (s.vx < 0.5 && s.throttle < 0.02 && s.brake < 0.02 && grade < 0.02) drive = Math.max(drive, 180); // automatic "creep"
+    if (u.reverse) drive = s.vx < -5 ? 0 : -Math.abs(drive) * 0.8; // reverse gear (≈ 1st ratio), limited to ~18 km/h
     s.powerKw = Math.max(0, (engineT * s.rpm * 2 * Math.PI) / 60 / 1000);
 
     // ---------------- vertical loads with longitudinal transfer
@@ -232,7 +234,7 @@ export class VehicleDynamics {
     return {
       speedKmh: v * 3.6,
       rpm: s.rpm,
-      gear: s.vx < -0.2 ? 'R' : v < 0.1 && s.throttle < 0.02 ? 'D' : String(s.gear),
+      gear: s.reverse || s.vx < -0.2 ? 'R' : v < 0.1 && s.throttle < 0.02 ? 'D' : String(s.gear),
       throttle: s.throttle,
       brake: s.brake,
       steerDeg: (s.steer * 180) / Math.PI,

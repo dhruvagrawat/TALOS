@@ -10,7 +10,7 @@ import path from 'node:path';
 
 const out = '_site';
 fs.rmSync(out, { recursive: true, force: true });
-for (const dir of ['apps/web', 'packages/autopilot/src', 'packages/brain/src', 'packages/brain/wasm', 'packages/protocol/src']) {
+for (const dir of ['apps/web', 'packages/autopilot/src', 'packages/brain/src', 'packages/brain/wasm', 'packages/protocol/src', 'packages/datalog/src']) {
   fs.cpSync(dir, path.join(out, dir), { recursive: true });
 }
 fs.writeFileSync(

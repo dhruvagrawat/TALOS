@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Drive New Delhi — TALOS self-driving simulator on real OpenStreetMap data</title>
+  <meta name="description" content="Drive or let the TALOS autopilot drive through New Delhi, built to scale from OpenStreetMap: every road, flyover, metro viaduct, traffic signal and street lamp. Full vehicle telemetry and autonomy data, in your browser." />
+  <meta property="og:title" content="Drive New Delhi in the TALOS simulator" />
+  <meta property="og:description" content="Real Delhi roads, flyovers and metro from OpenStreetMap. Camera-only autopilot, realistic car physics, full telemetry." />
+  <meta property="og:image" content="../assets/og-delhi.png" />
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="delhi.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="loading">
+  <canvas id="view"></canvas>
+
+  <div id="loader">
+    <div class="ld-mark"></div>
+    <div class="ld-title">New Delhi</div>
+    <div class="ld-sub">OpenStreetMap · to scale</div>
+    <div class="ld-bar"><i id="ld-fill"></i></div>
+    <p id="ld-msg">Loading the road network…</p>
+  </div>
+
+  <header id="top">
+    <a class="brand" href="../" title="TALOS home"><span class="mark"></span>TALOS</a>
+    <span class="sep"></span>
+    <span class="place"><b id="road-name">—</b><small id="road-meta">—</small></span>
+    <div class="grow"></div>
+    <span id="ap-pill" class="pill">MANUAL</span>
+    <span id="ap-reason" class="reason">—</span>
+    <div class="grow"></div>
+    <span id="clock" class="mono">16:30</span>
+    <button id="btn-rec" class="rec" title="Record a TALOS drive log (L)"><i></i><span>REC</span></button>
+    <button id="btn-help" class="icon" title="Controls (H)">?</button>
+  </header>
+
+  <!-- LEFT: vehicle -->
+  <aside id="left" class="rail">
+    <section class="card speed">
+      <div class="speedrow">
+        <div class="spd"><span id="spd">0</span><small>km/h</small></div>
+        <div class="limit" title="Speed limit (OSM)"><span id="limit">50</span></div>
+      </div>
+      <div class="rpm"><svg viewBox="0 0 200 22" preserveAspectRatio="none"><rect class="track" x="0" y="6" width="200" height="10" rx="5"/><rect id="rpm-bar" class="fill" x="0" y="6" width="0" height="10" rx="5"/><rect class="red" x="168" y="6" width="32" height="10" rx="5"/></svg><div class="rpmtxt"><span id="rpm">800</span> rpm</div></div>
+      <div class="gearrow">
+        <div class="prnd"><span data-g="P">P</span><span data-g="R">R</span><span data-g="N">N</span><span data-g="D" class="on">D</span></div>
+        <div class="gear"><span id="gear">1</span><small>gear</small></div>
+        <div class="tells"><span id="t-abs">ABS</span><span id="t-tcs">TCS</span><span id="t-hl">◐</span></div>
+      </div>
+    </section>
+
+    <section class="card controls">
+      <div class="pedals">
+        <div class="pedal"><div class="pbar"><i id="thr"></i></div><small>THR</small></div>
+        <div class="pedal brk"><div class="pbar"><i id="brk"></i></div><small>BRK</small></div>
+      </div>
+      <div class="wheel"><svg id="wheel" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25" fill="none" stroke="currentColor" stroke-width="4"/><path d="M6 30h48M30 30v24" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="30" cy="30" r="5" fill="currentColor"/><rect x="27.5" y="3" width="5" height="6" rx="1.5" fill="#ff6a3d"/></svg><small><span id="wheel-deg">0</span>°</small></div>
+      <canvas id="gg" width="220" height="220" title="Friction circle (g-g diagram)"></canvas>
+    </section>
+
+    <section class="card kv">
+      <dl>
+        <dt>Accel</dt><dd id="v-ax">0.00 g</dd>
+        <dt>Lateral</dt><dd id="v-ay">0.00 g</dd>
+        <dt>Yaw rate</dt><dd id="v-yaw">0.0 °/s</dd>
+        <dt>Slip</dt><dd id="v-slip">0.0°</dd>
+        <dt>Power</dt><dd id="v-pw">0 kW</dd>
+        <dt>Fuel</dt><dd id="v-fuel">— L/100</dd>
+        <dt>Grade</dt><dd id="v-grade">0.0 %</dd>
+        <dt>Level</dt><dd id="v-level">ground</dd>
+        <dt>Odometer</dt><dd id="v-odo">0.00 km</dd>
+        <dt>Heading</dt><dd id="v-hdg">—</dd>
+        <dt>Position</dt><dd id="v-pos" class="small">—</dd>
+        <dt>Grip F / R</dt><dd id="v-grip">—</dd>
+      </dl>
+    </section>
+
+    <section class="card mapcard">
+      <canvas id="map"></canvas>
+      <div class="maptools"><button id="map-orient" title="Heading-up / north-up">⇧</button><button id="map-zoom-in">+</button><button id="map-zoom-out">−</button><button id="map-big" title="Big map (M)">⤢</button></div>
+      <div class="maphint">Click to drive there</div>
+    </section>
+  </aside>
+
+  <!-- RIGHT: autonomy -->
+  <aside id="right" class="rail">
+    <section class="card ap">
+      <div class="aprow">
+        <div><small>Planner</small><b id="ap-mode">—</b></div>
+        <div><small>Target</small><b id="ap-target">—</b></div>
+        <div><small>Lead</small><b id="ap-lead">—</b></div>
+      </div>
+      <div class="next">
+        <div class="sig"><span class="lamp" id="sig-lamp"></span><div><small>Next signal</small><b id="sig-txt">—</b></div></div>
+        <div class="man"><span class="arrow" id="man-arrow">↑</span><div><small id="man-dist">—</small><b id="man-name">—</b></div></div>
+      </div>
+      <div class="route"><span id="route-txt">No route — click the map or pick a place</span><div class="rbar"><i id="route-bar"></i></div></div>
+    </section>
+
+    <section class="card feeds" id="feeds">
+      <div class="feed big" data-cam="front"><canvas></canvas><span class="tag">FRONT · <b class="count">0</b></span></div>
+      <div class="feed" data-cam="left"><canvas></canvas><span class="tag">LEFT · <b class="count">0</b></span></div>
+      <div class="feed" data-cam="right"><canvas></canvas><span class="tag">RIGHT · <b class="count">0</b></span></div>
+      <div class="feed" data-cam="rear"><canvas></canvas><span class="tag">REAR · <b class="count">0</b></span></div>
+    </section>
+
+    <section class="card percep">
+      <h4>Perception <small id="det-count">0 detections</small></h4>
+      <div class="classes" id="classes"></div>
+      <table id="tracks"><thead><tr><th>Track</th><th>Range</th><th>Rel v</th><th>TTC</th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <section class="card brain">
+      <dl>
+        <dt>Brain</dt><dd id="b-engine">—</dd>
+        <dt>Tick</dt><dd id="b-tick">—</dd>
+        <dt>Session</dt><dd id="b-session">—</dd>
+        <dt>World</dt><dd id="b-world">—</dd>
+      </dl>
+    </section>
+
+    <ul id="events"></ul>
+  </aside>
+
+  <!-- bottom dock -->
+  <nav id="dock">
+    <button id="btn-engage" class="primary">Engage <kbd>E</kbd></button>
+    <div class="go">
+      <select id="poi"><option value="">Drive to…</option></select>
+    </div>
+    <button id="btn-rand">Random <kbd>R</kbd></button>
+    <button id="btn-jay">Hazard <kbd>J</kbd></button>
+    <button id="btn-cam">Cam: <b id="cam-mode">chase</b> <kbd>C</kbd></button>
+    <label class="slider">Time <b id="hour-val">16:30</b><input id="hour" type="range" min="0" max="24" step="0.25" /></label>
+    <label class="slider">Haze<input id="haze" type="range" min="0" max="1" step="0.05" value="0.25" /></label>
+    <label class="slider">Traffic<input id="traffic" type="range" min="0" max="90" step="1" value="45" /></label>
+    <label class="chk"><input id="autoplay" type="checkbox" /> Autoplay</label>
+  </nav>
+
+  <div id="modal" hidden>
+    <div class="sheet">
+      <h3 id="m-title">Drive log</h3>
+      <div id="m-body"></div>
+      <div class="mbtns"><button id="m-close">Close</button></div>
+    </div>
+  </div>
+
+  <div id="help">
+    <div class="sheet">
+      <h3>Drive New Delhi</h3>
+      <p>Every road, flyover, underpass, metro viaduct, signal and street lamp here comes from <b>OpenStreetMap</b>, to scale. The car is a dynamic bicycle model with tyre grip, a 5-speed automatic, ABS and traction control. Traffic keeps left, as in India.</p>
+      <table>
+        <tr><td><kbd>W</kbd>/<kbd>↑</kbd> <kbd>S</kbd>/<kbd>↓</kbd></td><td>Throttle / brake (hold <kbd>S</kbd> when stopped to reverse)</td></tr>
+        <tr><td><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd></td><td>Steer. A gamepad works too (triggers + left stick)</td></tr>
+        <tr><td><kbd>Space</kbd></td><td>Hard brake</td></tr>
+        <tr><td><kbd>E</kbd></td><td>Engage / disengage the autopilot (any pedal or steering input takes over)</td></tr>
+        <tr><td>Click map · <kbd>R</kbd></td><td>Set a destination · random destination</td></tr>
+        <tr><td><kbd>J</kbd></td><td>A pedestrian steps out ahead</td></tr>
+        <tr><td><kbd>L</kbd></td><td>Start / stop recording a TALOS drive log (.talos.zip)</td></tr>
+        <tr><td><kbd>C</kbd> · <kbd>M</kbd> · <kbd>F</kbd></td><td>Camera · big map · hide camera feeds</td></tr>
+        <tr><td><kbd>T</kbd> · <kbd>P</kbd></td><td>Sim speed 1×/2×/4× · pause</td></tr>
+      </table>
+      <p class="muted">Map data © OpenStreetMap contributors (ODbL). Building heights are estimated where OSM has none.</p>
+      <div class="mbtns"><button onclick="document.body.classList.remove('help')">Drive</button></div>
+    </div>
+  </div>
+
+  <div id="osm-attrib">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
+
+  <script type="module">
+    import('./delhi.js').catch((err) => {
+      document.getElementById('ld-msg').textContent = 'Could not start: ' + err.message + ' (a WebGL2 browser is required).';
+      console.error(err);
+    });
+  </script>
+</body>
+</html>
