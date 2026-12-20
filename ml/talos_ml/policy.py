@@ -51,6 +51,24 @@ class TorchPolicy:
         self.actor = build_mlp(hidden)
         self.log_std = torch.nn.Parameter(torch.full((ACT_DIM,), -1.0))
         self.critic = build_mlp(hidden, out_dim=1) if with_value else None
+        self.pretrained = False  # loaded from a run (so PPO should fine-tune gently)
+        self.critic_trained = False
+
+    def state_dict_all(self) -> dict:
+        """Flat snapshot of every tensor (actor, log_std, critic), for checkpoint selection."""
+        out = {f"actor.{k}": v for k, v in self.actor.state_dict().items()}
+        out["log_std"] = self.log_std.detach()
+        if self.critic is not None:
+            out.update({f"critic.{k}": v for k, v in self.critic.state_dict().items()})
+        return out
+
+    def load_state_dict_all(self, sd: dict) -> None:
+        torch = require_torch()
+        self.actor.load_state_dict({k[6:]: v for k, v in sd.items() if k.startswith("actor.")})
+        with torch.no_grad():
+            self.log_std.copy_(sd["log_std"])
+        if self.critic is not None:
+            self.critic.load_state_dict({k[7:]: v for k, v in sd.items() if k.startswith("critic.")})
 
     def parameters(self):
         ps = list(self.actor.parameters()) + [self.log_std]
@@ -98,6 +116,8 @@ class TorchPolicy:
             p.log_std.copy_(state["log_std"])
         if with_value and "critic" in state:
             p.critic.load_state_dict(state["critic"])
+            p.critic_trained = True
+        p.pretrained = True
         return p
 
 

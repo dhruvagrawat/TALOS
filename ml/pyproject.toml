@@ -14,7 +14,7 @@ dependencies = ["numpy>=1.24"]
 
 [project.optional-dependencies]
 # policy training (CPU wheels are fine: pip install torch --index-url https://download.pytorch.org/whl/cpu)
-train = ["torch>=2.2", "onnx>=1.15"]
+train = ["torch>=2.2", "onnx>=1.15", "onnxscript>=0.3", "onnxruntime>=1.18"]
 # Gymnasium wrapper, if you want to plug the env into other RL libraries
 gym = ["gymnasium>=0.29"]
 # perception datasets, auto-labelling, privacy blur, camera calibration

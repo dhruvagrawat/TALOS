@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from ..world.graph import RoadGraph, open_world
+from ..world.graph import ARTERIAL, RoadGraph, open_world
 from ..world.path import Path, build_path
 
 DT = 0.05  # s, 20 Hz like the brain
@@ -41,6 +41,14 @@ MAX_ACCEL = 2.5  # m/s²
 MAX_BRAKE = 8.0  # m/s²
 CURV_PREVIEW = (5.0, 10.0, 20.0, 30.0, 45.0, 60.0)
 
+#: terminal rewards. Progress pays 0.1 per metre, so a 1 km route is worth ~100: a collision
+#: must cost more than any route can earn, and the rest must outweigh the time they save.
+R_COLLISION = 100.0
+R_COLLISION_PER_MS = 5.0  # extra per m/s of impact speed
+R_OFFROAD = 50.0
+R_RED = 20.0
+R_SUCCESS = 20.0
+
 
 @dataclass
 class EnvConfig:
@@ -56,6 +64,9 @@ class EnvConfig:
     time_limit_factor: float = 3.0  # episode time limit = factor × free-flow time + 60 s
     max_lateral: float = 3.2  # m from the lane centre before it counts as off-road
     min_turn_radius: float = 5.5  # m: routes with tighter corners are rejected
+    #: road classes routes may use. None = automatic: the main-road network (ARTERIAL) in a
+    #: city-sized world (over 20,000 junctions), every drivable class in a small one
+    road_classes: frozenset[str] | None = None
 
 
 @dataclass
@@ -144,6 +155,19 @@ class DrivingEnv:
         self.stats = EpisodeStats()
         self.passed_signals: set[int] = set()
         self._route_cache: dict[int, list] = {}
+        classes = self.cfg.road_classes
+        if classes is None and self.g.n_nodes > 20_000:
+            classes = ARTERIAL
+        self._allowed = self.g.class_mask(classes) if classes is not None else None
+        if self._allowed is None:
+            self._starts = np.array([v for v in range(self.g.n_nodes) if self.g.out_edges(v)])
+        else:
+            ok, gd = self._allowed, self.g.dir
+            self._starts = np.unique(np.concatenate([self.g.a[ok & ((gd & 1) > 0)], self.g.b[ok & ((gd & 2) > 0)]]))
+        if len(self._starts) == 0:
+            raise ValueError("the world has no drivable roads of the requested classes")
+        self._start_mask = np.zeros(self.g.n_nodes, bool)
+        self._start_mask[self._starts] = True
 
     # ------------------------------------------------------------------ episode
     def reset(self, seed: int | None = None, options: dict | None = None):
@@ -175,14 +199,13 @@ class DrivingEnv:
 
     def _random_route(self) -> Path | None:
         g, rng = self.g, self.rng
-        start = int(rng.integers(0, g.n_nodes))
-        if not g.out_edges(start):
-            return None
+        start = int(self._starts[rng.integers(0, len(self._starts))])
         cand = g.nodes_near(g.nx[start], g.ny[start], self.cfg.route_min, self.cfg.route_max)
+        cand = cand[self._start_mask[cand]]
         if len(cand) == 0:
             return None
         goal = int(rng.choice(cand))
-        edges = g.route(start, goal, max_expand=60_000)
+        edges = g.route(start, goal, max_expand=60_000, allowed=self._allowed)
         if not edges:
             return None
         path = build_path(g, edges)
@@ -282,6 +305,9 @@ class DrivingEnv:
         if over > 0:
             st.overspeed_time += DT
 
+        # Scale matters: a whole route is worth ~0.1/m of progress (≈100 for 1 km), so every
+        # terminal failure must cost more than finishing earns, or RL learns to trade crashes
+        # for speed. (An earlier version charged 10 + v per collision and PPO did exactly that.)
         reward = 0.1 * ds - 0.02 * self.lat ** 2 - 0.002 * min(jerk * jerk, 400.0) - 0.05 * over - 0.01 * abs(a[0] - self.prev_action[0])
         terminated = truncated = False
 
@@ -296,7 +322,7 @@ class DrivingEnv:
                 if state == "red" and e.v > 1.0:
                     st.red_violations += 1
                     st.events.append(f"red light at t={self.t:.1f}s")
-                    reward -= 5.0
+                    reward -= R_RED
         del nxt
 
         hit, ttc = self._collision_check()
@@ -304,17 +330,17 @@ class DrivingEnv:
         if hit:
             st.collisions += 1
             st.events.append(f"collision with {hit} at {e.v * 3.6:.0f} km/h")
-            reward -= 10.0 + e.v
+            reward -= R_COLLISION + R_COLLISION_PER_MS * e.v
             terminated = True
             st.outcome = "collision"
         elif abs(self.lat) > max(cfg.max_lateral, float(self.path.half_width[self.hint]) + 0.6):
             st.offroad += 1
             st.events.append(f"left the road at s={self.s:.0f} m")
-            reward -= 5.0
+            reward -= R_OFFROAD
             terminated = True
             st.outcome = "offroad"
         elif self.path.length - self.s < 3.0:
-            reward += 5.0
+            reward += R_SUCCESS
             terminated = True
             st.outcome = "success"
         elif self.t > self.time_limit:

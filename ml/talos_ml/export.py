@@ -27,6 +27,10 @@ def export_onnx(run_dir: str | Path, out: str | Path) -> Path:
 
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        import onnxscript  # noqa: F401  (torch ≥ 2.9 exports through it)
+    except ImportError as e:
+        raise SystemExit("ONNX export needs onnx and onnxscript: pip install -e '.[train]'") from e
     torch.onnx.export(Actor(pol.actor).eval(), torch.zeros(1, OBS_DIM), str(out), input_names=["obs"], output_names=["action"],
                       dynamic_axes={"obs": {0: "batch"}, "action": {0: "batch"}}, opset_version=17)
     return out

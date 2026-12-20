@@ -1,19 +1,22 @@
 # Deployment
 
-## Website on Vercel (landing page + simulator)
+## Website on Vercel (website + simulators + browser apps)
 
 The repository ships a [`vercel.json`](../vercel.json), so deploying is just **Vercel → Add New → Project → import the repository → Deploy**. No settings needed:
 
 | Setting | Value (from `vercel.json`) |
 | --- | --- |
 | Framework preset | none (plain static site) |
-| Install command | none — the web apps have no dependencies |
+| Install command | `npm ci` (the website's React/Vite toolchain) |
 | Build command | `node scripts/build-web.mjs` |
 | Output directory | `_site` |
-| Redirect | `/` → `/apps/web/` (landing page); simulator at `/apps/web/sim/` |
-| Headers | `.wasm` served as `application/wasm` |
+| Layout | the website (`apps/site`, prerendered) at `/`; the browser apps and simulators under `/apps/web/` |
+| Redirects | `/drive` and `/sim` → the Delhi simulator; `/app` → driver app; `/camera` → camera node |
+| Headers | `.wasm` as `application/wasm`; hashed assets cached for a year, media and world tiles for a day |
 
-The site is fully static: three.js and Leaflet load from CDNs, everything else — including the Rust brain as a prebuilt `packages/brain/wasm/talos_brain.wasm` — is in the repository, so Vercel needs no Rust toolchain. Rebuild the `.wasm` with `npm run build:brain` whenever `crates/talos-brain` changes and commit it (CI checks that the tests pass against both the committed and a fresh build).
+The build takes a few seconds and produces about 11,000 files, 71 MB, nearly all of it the Delhi world's tiles. Set `SKIP_SITE=1` to reuse an existing `apps/site/dist`. If you deploy to a different domain, set the `SITE_URL` environment variable for the build and change `url` in `apps/site/src/lib/site.ts` (canonical links, sitemap, Open Graph).
+
+The output is fully static: three.js and Leaflet load from CDNs, everything else — including the Rust brain as a prebuilt `packages/brain/wasm/talos_brain.wasm` — is in the repository, so Vercel needs no Rust toolchain. Rebuild the `.wasm` with `npm run build:brain` whenever `crates/talos-brain` changes and commit it (CI checks that the tests pass against both the committed and a fresh build).
 
 The camera node and driver app are included but need a TALOS Core to talk to. Any other static host works the same way: run `npm run build:web` and upload `_site/`.
 

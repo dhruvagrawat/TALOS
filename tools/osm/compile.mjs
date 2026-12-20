@@ -776,8 +776,38 @@ for (const r of roadWays) {
   baseRoads.push({ c: CLASSES.indexOf(r.cls), b: r.bridge ? 1 : 0, p: enc(simplify(r.pts.map((p) => ({ x: p.x, y: p.y })), 4), 0, 0) });
 }
 const baseRails = railWays.filter((r) => r.kind !== 'rail' || true).map((r) => ({ k: ['subway', 'light_rail', 'rail', 'monorail'].indexOf(r.kind), b: r.bridge ? 1 : r.tunnel ? 2 : 0, ln: r.line, p: enc(simplify(r.pts.map((p) => ({ x: p.x, y: p.y })), 3), 0, 0) }));
-const baseStations = [];
-for (const tl of tiles.values()) for (const s of tl.stations) baseStations.push([s[0] + tl.i * TILE * 10, s[1] + tl.j * TILE * 10, s[2], s[3]]);
+// One station, one marker. OSM maps a metro station as a station node plus stop positions
+// and platforms per line (and interchanges once per line), so the raw count is ~3× too high.
+// Merge points with the same normalised name within 450 m, unnamed ones within 120 m;
+// the merged marker sits at the centroid and keeps the "most metro" kind.
+const stationKey = (idx) =>
+  (idx >= 0 && names[idx] ? names[idx] : '')
+    .toLowerCase()
+    .replace(/\b(metro|railway|rail|station|stn|junction|jn|interchange|platform \w+|\(.*?\))\b/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+const rawStations = [];
+for (const tl of tiles.values()) for (const s of tl.stations) rawStations.push({ x: s[0] + tl.i * TILE * 10, y: s[1] + tl.j * TILE * 10, name: s[2], kind: s[3], key: stationKey(s[2]) });
+const merged = [];
+for (const s of rawStations) {
+  const near = merged.find((m) => (s.key ? m.key === s.key && Math.hypot(m.x - s.x, m.y - s.y) < 4500 : !m.key && Math.hypot(m.x - s.x, m.y - s.y) < 1200));
+  if (near) {
+    near.n++;
+    near.sx += s.x;
+    near.sy += s.y;
+    near.x = near.sx / near.n;
+    near.y = near.sy / near.n;
+    if (s.kind === 1 || near.kind === 0) near.kind = s.kind;
+  } else merged.push({ ...s, n: 1, sx: s.x, sy: s.y });
+}
+const baseStations = merged.map((m) => [Math.round(m.x), Math.round(m.y), m.name, m.kind]);
+// tiles carry the merged stations too (3D signs), each in the tile its centroid falls in
+for (const tl of tiles.values()) tl.stations = [];
+for (const s of baseStations) {
+  const i = Math.floor(s[0] / (TILE * 10));
+  const j = Math.floor(s[1] / (TILE * 10));
+  tiles.get(tileKey(i, j))?.stations.push([s[0] - i * TILE * 10, s[1] - j * TILE * 10, s[2], s[3]]);
+}
 
 // ------------------------------------------------------------------ write
 if (existsSync(out)) await rm(out, { recursive: true });
@@ -824,6 +854,7 @@ const world = {
     trees: [...tiles.values()].reduce((a, t) => a + t.trees.length, 0),
     flyoverWays: roadWays.filter((r) => r.bridge).length,
     metroStations: baseStations.filter((s) => s[3] > 0).length,
+    railStations: baseStations.filter((s) => s[3] === 0).length,
     sizeMB: Math.round(((tileBytes + graphBuf.length + baseBuf.length) / 1e6) * 10) / 10,
   },
   osmTimestamp: osmBase,

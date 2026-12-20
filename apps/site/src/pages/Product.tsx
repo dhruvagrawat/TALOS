@@ -250,6 +250,36 @@ export function Mobile() {
       >
         Connect to TALOS Core over Wi-Fi or a hotspot and see everything the car sees and decides. Or use it on its own as a drive recorder that calibrates itself and contributes to the open dataset.
       </Hero>
+      <section className="mx-auto mt-16 max-w-7xl px-5 sm:px-8" aria-label="App screens">
+        <div className="-mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-5">
+          {[
+            { src: 'drive', t: 'Drive', d: 'Engaged, cruising, live from Core' },
+            { src: 'map', t: 'Map', d: 'Route, car and tracked objects' },
+            { src: 'sensors', t: 'Sensors', d: 'Camera thumbnails and health' },
+            { src: 'events', t: 'Events', d: 'Safety log and hazard reports' },
+            { src: 'record', t: 'Record', d: 'Calibrate, record, score, upload' },
+          ].map((x) => (
+            <figure key={x.src} className="w-[62vw] max-w-[260px] shrink-0 snap-center sm:w-auto sm:max-w-none">
+              <div className="rounded-[2rem] border border-line-2 bg-ink-2 p-2 shadow-[0_30px_80px_-30px_rgba(46,230,214,0.25)]">
+                <img
+                  src={`/media/mobile-${x.src}.jpg`}
+                  alt={`TALOS app, ${x.t} screen: ${x.d.toLowerCase()}`}
+                  width={600}
+                  height={1222}
+                  loading="lazy"
+                  decoding="async"
+                  className="aspect-[600/1222] w-full rounded-[1.55rem] bg-ink object-cover"
+                />
+              </div>
+              <figcaption className="mt-3 px-1">
+                <div className="text-sm font-semibold text-white">{x.t}</div>
+                <div className="text-[13px] text-mute">{x.d}</div>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+        <p className="mt-4 text-[13px] text-mute">Screens captured from the app connected to TALOS Core with the simulator attached.</p>
+      </section>
       <section className="mx-auto mt-20 max-w-7xl px-5 sm:px-8">
         <Grid
           items={[
@@ -258,10 +288,10 @@ export function Mobile() {
             { icon: <Video className="size-4" />, t: 'Camera feeds', d: 'Thumbnails from every camera node connected to Core, with frame rates and health.' },
             { icon: <Hand className="size-4" />, t: 'Hold-to-engage', d: 'Engaging needs a deliberate long press; disengaging is one tap, always available, never hidden.' },
             { icon: <Bell className="size-4" />, t: 'Hazard reports', d: 'Pothole, roadworks, waterlogging, stalled vehicle: one tap, geotagged, shared through the fleet.' },
-            { icon: <Smartphone className="size-4" />, t: 'Drive recorder', d: 'GPS and IMU logging with the parked calibration step, live quality score, privacy trim and upload.' },
+            { icon: <Smartphone className="size-4" />, t: 'Drive recorder', d: 'GPS and 50 Hz IMU logging with a parked calibration step, live quality score, privacy trim and private zones, crash recovery and upload.' },
             { icon: <Wifi className="size-4" />, t: 'Works offline', d: 'Recording needs no connection. Dashboard data streams over the local network straight from Core.' },
             { icon: <ShieldCheck className="size-4" />, t: 'Fails safe', d: 'Lost connection shows immediately; the car side never depends on the phone to stop.' },
-            { icon: <Activity className="size-4" />, t: 'Demo mode', d: 'No car? The app can replay a simulated drive so you can explore every screen.' },
+            { icon: <Activity className="size-4" />, t: 'Demo car', d: 'No car? A simulated car drives round India Gate inside the app, with signals, pedestrians and a fault you can trigger, so every screen can be explored.' },
           ]}
         />
       </section>

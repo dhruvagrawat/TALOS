@@ -24,6 +24,18 @@ node scripts/serve.mjs 8080
 
 The compiled world for Delhi NCT is in `apps/web/sim/worlds/delhi/`. The page streams it in 512 m tiles around the car, so only a few MB load at once.
 
+| In the committed build | |
+| --- | --- |
+| Roads | 36,502 km; a routing graph of 344,597 junctions and 466,099 segments |
+| Flyovers, bridges and ramps | 3,179 OSM ways |
+| Signalised junctions | 1,944 |
+| Street lights | 241,407 (1,537 mapped in OSM, the rest placed along lit roads) |
+| Buildings | 415,482 |
+| Metro | 12 lines and 259 stations; 45 railway stations |
+| Size | 10,959 tiles, 26 MB gzipped |
+
+Loading the page reads `world.json`, the routing graph (`graph.json.gz`) and the low-detail base layer, about 6 s and a 250 MB heap on a laptop. After that, tiles stream in as you drive.
+
 ## Controls
 
 | Key | Action |
@@ -189,7 +201,7 @@ The fetcher splits the bounding box into 0.05° tiles, tries several Overpass mi
 | A colour tag like `black;orange` | The first token is used. |
 | A building with no height | A height is picked from the footprint area and the district. |
 | Several signal nodes around one junction | They become one controller. |
-| Duplicate stations from platform and stop nodes | They are merged. |
+| Duplicate stations from platform, entrance and stop nodes | Names are normalised ("Rajiv Chowk Metro Station" = "Rajiv Chowk"); same-named stations within 450 m, and unnamed ones within 120 m, merge at their centroid. |
 | Missing `maxspeed` | The class default is used. |
 
 ## Map data licence

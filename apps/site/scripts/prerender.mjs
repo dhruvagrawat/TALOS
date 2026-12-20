@@ -132,7 +132,7 @@ function renderDoc(entry) {
 
 /* ------------------------------------------------------------------ world stats */
 function worldStats() {
-  const fallback = { roadsKm: 2510, signals: 593, lamps: 25367, buildings: 33889, flyoverWays: 274, metroLines: 12, metroStations: 138, trees: 1592 };
+  const fallback = { roadsKm: 36502, signals: 1944, lamps: 241407, buildings: 415482, flyoverWays: 3179, metroLines: 12, metroStations: 259, trees: 3482 };
   const file = path.join(repoRoot, 'apps/web/sim/worlds/delhi/world.json');
   if (!fs.existsSync(file)) {
     console.warn('prerender: no compiled Delhi world, using fallback stats');
@@ -221,7 +221,7 @@ function routes(stats, docs) {
 
 function head(r) {
   const url = SITE_URL + (r.route === '/404' ? '/' : r.route);
-  const image = `${SITE_URL}/og.png`;
+  const image = `${SITE_URL}/og.jpg`;
   const tags = [
     `<title>${esc(r.title)}</title>`,
     `<meta name="description" content="${esc(r.description)}" />`,

@@ -78,7 +78,10 @@ export class OsmGraph {
         this.bestRank[v] = Math.min(this.bestRank[v], this.rank(k));
       }
     }
-    this.maxSpeed = Math.max(...this.spd);
+    // a loop, not Math.max(...spd): spreading 466 k edges overflows the call stack
+    let maxSpeed = 0;
+    for (let k = 0; k < this.m; k++) if (this.spd[k] > maxSpeed) maxSpeed = this.spd[k];
+    this.maxSpeed = maxSpeed;
     this.#buildIndex();
   }
 

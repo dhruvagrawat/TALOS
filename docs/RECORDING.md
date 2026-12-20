@@ -15,7 +15,7 @@ Every drive uses the [TALOS Drive Log format](DATA_FORMAT.md). It is licensed CC
 
 | You have | Use | You get |
 | --- | --- | --- |
-| An Android phone | The TALOS app (Expo Go): **Record** tab | GPS + IMU at 50 Hz with on-device calibration, a live quality score, and front frames when the camera is on. See [Mobile app](MOBILE_APP.md). |
+| An Android phone | The TALOS app (Expo Go): **Record** tab | GPS + IMU at 50 Hz, a parked calibration check, a live quality score, privacy trim and private zones, upload. No camera frames (film with a dashcam alongside and merge with `talos-log import`). See [Mobile app](MOBILE_APP.md). |
 | Any phone with a browser | `apps/web/camera/` camera node (HTTPS) | Frames + GPS + IMU streamed to TALOS Core, recorded by Core. |
 | A dashcam or GoPro | `talos-log import` with the video and its GPS track (GPX, NMEA or CSV) | Video + GPS, calibrated from the lens preset and the mount height. |
 | A car running TALOS Core | Planned: Core will write the same format (see the [roadmap](ROADMAP.md)) | All cameras, vehicle state, the autopilot's commands and events. |
@@ -28,7 +28,7 @@ Calibration turns pixels into metres. Without it, the distances to cars and pede
 1. **Mount it rigidly** behind the windscreen, centred, inside the wiper area. Suction mounts vibrate less than vent clips. A wobbling camera shows up as high IMU vibration and costs points.
 2. **Level it.** The horizon should cross the image near its middle. Up to about 5° of pitch or roll is fine, because it is estimated and corrected.
 3. **Measure the mount height** from the road to the lens, in metres: usually 1.1–1.4 m in a hatchback or sedan, and 1.5–1.8 m in an SUV. This single number sets the scale of every distance estimate, so measure it with a tape.
-4. **Pick the lens.** Use the app's lens presets, `--fov` for dashcams, or a checkerboard calibration (`talos-ml calib`) for full intrinsics:
+4. **Pick the lens** (only if you film). Use the lens presets below with `--fov`, or a checkerboard calibration (`talos-ml calib`) for full intrinsics:
 
    | Lens | Horizontal field of view |
    | --- | --- |

@@ -101,3 +101,31 @@ def test_delhi_graph_loads():
     g = load_graph()
     assert g.n_nodes > 1000 and g.driving_side == "left"
     assert g.length.sum() > 100_000
+
+
+def test_route_respects_class_mask(grid):
+    allowed = grid.class_mask({"primary", "secondary"})
+    assert allowed.any() and not allowed.all(), "the grid mixes main roads and residential streets"
+    start = next(v for v in range(grid.n_nodes) if any(allowed[k] for k, _, _ in grid.out_edges(v)))
+    goals = [v for v in range(grid.n_nodes) if v != start]
+    found = 0
+    for goal in goals[::7]:
+        edges = grid.route(start, goal, allowed=allowed)
+        if edges:
+            found += 1
+            assert all(allowed[k] for k, _ in edges)
+    assert found > 0
+
+
+def test_city_sized_world_samples_routes():
+    """Regression: on the full Delhi graph, residential right-angle corners made almost every
+    random route fail the turning-circle check. City-sized worlds now route on main roads."""
+    g = load_graph()
+    env = DrivingEnv(g, EnvConfig())
+    if g.n_nodes > 20_000:
+        assert env._allowed is not None
+    for seed in range(5):
+        obs, _ = env.reset(seed=10_000 + seed)
+        assert np.all(np.isfinite(obs))
+        if env._allowed is not None:
+            assert env.path.length >= 150

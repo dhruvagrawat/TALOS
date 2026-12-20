@@ -60,3 +60,43 @@ jobs:
         run: python3 -m py_compile ml/serve/server.py ml/rag/ride_memory.py
       - name: Build static site
         run: npm run build:web
+
+  ml:
+    name: ML (talos_ml, Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.10', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: ml/pyproject.toml
+      - run: pip install -e "ml[dev]"
+      - name: Tests (gym on the real Delhi graph, expert, NumPy policy, data, RAG)
+        working-directory: ml
+        run: pytest -q
+      - name: Expert smoke evaluation
+        working-directory: ml
+        run: talos-ml eval expert --episodes 5
+
+  mobile:
+    name: Mobile app (typecheck, tests, Android bundle)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Bundle for Android (catches Metro resolution errors)
+        run: npx expo export --platform android --output-dir /tmp/expo-android

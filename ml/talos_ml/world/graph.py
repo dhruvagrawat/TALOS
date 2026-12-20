@@ -30,6 +30,12 @@ FLAG_GIVE_WAY = 8
 DRIVABLE = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential",
             "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link", "road"}
 
+#: the main-road network: what the environment routes over in a city-sized world. Residential
+#: lanes in Delhi's colonies turn at right angles tighter than a car's turning circle once the
+#: route is offset into its lane, so a route through them is rejected and sampling would starve.
+ARTERIAL = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified",
+            "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link"}
+
 
 @dataclass
 class RoadGraph:
@@ -97,9 +103,16 @@ class RoadGraph:
         return self.dir[k] != 3
 
     # ------------------------------------------------------------------ routing
-    def route(self, start: int, goal: int, max_expand: int = 200_000) -> list[tuple[int, bool]] | None:
+    def class_mask(self, classes: set[str] | frozenset[str]) -> np.ndarray:
+        """Boolean mask over edges whose road class is in ``classes``."""
+        ok = np.array([c in classes for c in self.classes])
+        return ok[self.cls]
+
+    def route(self, start: int, goal: int, max_expand: int = 200_000,
+              allowed: np.ndarray | None = None) -> list[tuple[int, bool]] | None:
         """Fastest route by free-flow travel time (A* with a straight-line heuristic).
 
+        ``allowed`` is an optional boolean mask over edges; other edges are never used.
         Returns a list of (edge, reversed) or None when the goal is unreachable.
         """
         vmax = float(self.speed.max()) or 20.0
@@ -119,6 +132,8 @@ class RoadGraph:
             if expanded > max_expand:
                 return None
             for k, w, rev in self._out[v]:
+                if allowed is not None and not allowed[k]:
+                    continue
                 ng = g + self.length[k] / max(1.0, self.speed[k]) + (4.0 if self.nflags[w] & FLAG_SIGNAL else 0.0)
                 if ng < best.get(w, math.inf):
                     best[w] = ng

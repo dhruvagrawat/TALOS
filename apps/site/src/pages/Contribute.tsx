@@ -82,12 +82,12 @@ function Record() {
   return (
     <section id="record" className="mx-auto mt-36 max-w-7xl scroll-mt-24 px-5 sm:px-8">
       <SectionHeading eyebrow="Record a drive" title="Phone on the dash, ten minutes of setup.">
-        The TALOS app records a <a className="text-accent underline-offset-4 hover:underline" href="/data/">TALOS Drive Log</a>: GPS at up to 10 Hz, the accelerometer and gyroscope at 50–100 Hz, and camera frames, all on one clock.
+        The <a className="text-accent underline-offset-4 hover:underline" href="/mobile/">TALOS app</a> records a <a className="text-accent underline-offset-4 hover:underline" href="/data/">TALOS Drive Log</a> with GPS and the accelerometer and gyroscope at 50 Hz. For camera data, run a dashcam (or a second phone filming) at the same time and merge the video with <code className="font-mono text-[0.9em] text-white">talos-log import</code>, or use the browser camera node, which logs all three on one clock.
       </SectionHeading>
       <div className="mt-14 grid gap-14 lg:grid-cols-[1.2fr_1fr]">
         <ol className="space-y-10 border-l border-dashed border-line-2 pl-0 [&>li]:-ml-4">
           <Step n="1" title="Mount it like a dashcam">
-            <p>Behind the rear-view mirror or low on the windscreen, in landscape, lens centred on the car, inside the wiper sweep. Use a rigid mount: suction cups that wobble ruin the IMU data.</p>
+            <p>Behind the rear-view mirror or low on the windscreen, inside the wiper sweep. Use a rigid mount: suction cups that wobble ruin the IMU data. If the phone or dashcam also films, mount it in landscape with the lens centred on the car.</p>
             <p>Keep the bonnet in the bottom 10–15% of the frame and the horizon roughly in the middle. Clean the glass. No phone cases that cover the lens.</p>
           </Step>
           <Step n="2" title="Measure two numbers">
@@ -95,11 +95,11 @@ function Record() {
               <b className="text-white">Mount height</b> (lens to road, usually 1.2–1.4 m in a hatchback) and the <b className="text-white">offset</b> from the car's centre line (left is positive). A tape measure is enough: 5 cm accuracy is fine.
             </p>
           </Step>
-          <Step n="3" title="Calibrate while parked (30 s)">
-            <p>Start the recorder with the engine running and the car still. Gravity tells TALOS the mount's pitch and roll. Then drive straight for a few hundred metres: the direction of acceleration gives the yaw, so a slightly turned mount is corrected automatically.</p>
+          <Step n="3" title="Calibrate while parked (a few seconds)">
+            <p>Tap Calibrate with the engine running and the car still. Gravity tells TALOS the mount's pitch and roll, and the app checks the phone is steady and its accelerometer reads true. Then drive straight for a few hundred metres: the direction of acceleration gives the yaw, so a slightly turned mount is corrected automatically.</p>
           </Step>
           <Step n="4" title="Drive normally">
-            <p>Ten minutes or more. Mix of roads is ideal: arterials, flyovers, a signalised junction, a market street. Do not touch the phone while driving; the app keeps the screen dim and needs no attention.</p>
+            <p>Ten minutes or more. Mix of roads is ideal: arterials, flyovers, a signalised junction, a market street. Do not touch the phone while driving; the app keeps the screen on, journals to storage every few seconds, and needs no attention.</p>
           </Step>
           <Step n="5" title="Review, trim, contribute">
             <p>The app scores the drive (A–F) and trims the first and last 200 m so your home and destination are not in the data. Add privacy zones if you want more removed. Then upload, or keep the file: it is yours.</p>
@@ -112,7 +112,7 @@ function Record() {
             </h3>
             <ul className="mt-3 space-y-2 text-[14px] text-fg-2">
               <li>· Location: precise, high accuracy</li>
-              <li>· Camera: 1080p or 720p, 30 fps, locked focus at infinity if possible</li>
+              <li>· If you film too: 1080p or 720p, 30 fps, focus locked at infinity if possible</li>
               <li>· Battery saver off; keep the phone charging</li>
               <li>· Let the phone cool: direct sun makes it throttle and drop frames</li>
             </ul>

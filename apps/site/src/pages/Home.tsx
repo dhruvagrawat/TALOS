@@ -156,7 +156,7 @@ function Features() {
               <p className="mt-3 max-w-lg text-[14.5px] leading-relaxed text-fg-2">Flyovers on piers, underpasses, Metro viaducts and stations, every mapped signal and street lamp. Left-hand traffic with autos, bikes and DTC buses. The car is a real vehicle model with tyres, a gearbox, ABS and traction control.</p>
             </div>
             <div className="mt-auto overflow-hidden border-t border-line">
-              <Clip name="delhi-heli" alt="Aerial chase view of TALOS on a Delhi flyover" />
+              <Clip name="delhi-heli" alt="Aerial chase view of TALOS driving through South Delhi, rebuilt from OpenStreetMap" />
             </div>
           </div>
         </SpotlightCard>
@@ -448,9 +448,12 @@ function MobileSection() {
               </Button>
             </div>
           </div>
-          <div className="mx-auto w-full max-w-[300px]">
-            <div className="overflow-hidden rounded-[2.2rem] border-[6px] border-[#1a2026] bg-ink shadow-[0_40px_120px_-30px_rgba(46,230,214,0.35)]">
-              <Clip name="app" alt="The TALOS driver app: map with route, speed and autopilot controls" />
+          <div className="relative mx-auto flex w-full max-w-[460px] justify-center">
+            <div className="w-[56%] translate-x-6 translate-y-8 -rotate-3 overflow-hidden rounded-[2rem] border-[6px] border-[#1a2026] bg-ink opacity-90 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)]">
+              <img src="/media/mobile-map.jpg" alt="TALOS app map screen: the planned route, the car and tracked objects" width={600} height={1222} loading="lazy" decoding="async" className="aspect-[600/1222] w-full object-cover" />
+            </div>
+            <div className="relative z-10 w-[56%] -translate-x-6 rotate-2 overflow-hidden rounded-[2rem] border-[6px] border-[#1a2026] bg-ink shadow-[0_40px_120px_-30px_rgba(46,230,214,0.35)]">
+              <img src="/media/mobile-drive.jpg" alt="TALOS app drive screen: engaged, cruising, speed, signal and route remaining" width={600} height={1222} loading="lazy" decoding="async" className="aspect-[600/1222] w-full object-cover" />
             </div>
           </div>
         </div>

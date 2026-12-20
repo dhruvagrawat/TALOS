@@ -72,7 +72,7 @@ def cmd_train(args):
         from .train.ppo import ppo
 
         pol = TorchPolicy.load(args.init, with_value=True) if args.init else TorchPolicy(hidden=tuple(args.hidden), with_value=True)
-        hist = ppo(pol, factory, total_steps=args.steps, n_envs=args.envs, lr=args.lr)
+        hist = ppo(pol, factory, total_steps=args.steps, n_envs=args.envs, lr=args.lr, eval_episodes=min(args.eval_episodes, 20))
         info = {"history": hist, "eval": hist[-1] if hist else None}
     pol.save(out, meta={"algo": args.algo, "world": args.world or "delhi", "created": time.strftime("%Y-%m-%dT%H:%M:%S")})
     (out / "train.json").write_text(json.dumps(info, indent=2, default=float))
