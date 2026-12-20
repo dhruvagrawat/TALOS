@@ -205,13 +205,55 @@ function setDestination(target) {
     hud.log('warn', 'No route to that point', state.t);
     return;
   }
-  const path = city.graph.buildLanePath(route);
+  const path = mergeFromPose(city.graph.buildLanePath(route), ego);
   autopilot.setRoute(path);
   const points = path.sample(3);
   state.route = { path, points };
   state.destination = points[points.length - 1];
   drawRoute(points);
   hud.log('route', `Route planned: ${(path.length / 1000).toFixed(2)} km via ${route.length} intersections`, state.t);
+}
+
+/**
+ * If the car is not on the lane the route starts with (say the driver parked it on
+ * the pavement or stopped mid-junction), begin the route at the car and blend onto the
+ * lane a little further ahead, instead of aiming for a lane point that may be behind
+ * the car or across a kerb. Stop lines and speed limits are carried over.
+ */
+function mergeFromPose(path, pose) {
+  const pr = path.project(pose.x, pose.y);
+  if (pr.distance < 2) return path;
+  const sJoin = Math.min(path.length - 1, pr.s + Math.max(10, Math.min(30, pr.distance * 1.5)));
+  const join = path.pointAt(sJoin);
+  const jh = path.headingAt(sJoin);
+  const d = Math.hypot(join.x - pose.x, join.y - pose.y);
+  const p1 = { x: pose.x + Math.cos(pose.yaw) * d * 0.35, y: pose.y + Math.sin(pose.yaw) * d * 0.35 };
+  const p2 = { x: join.x - Math.cos(jh) * d * 0.35, y: join.y - Math.sin(jh) * d * 0.35 };
+  const pts = [];
+  for (let k = 0; k <= 12; k++) {
+    const t = k / 12;
+    const u = 1 - t;
+    pts.push({
+      x: u * u * u * pose.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * join.x,
+      y: u * u * u * pose.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * join.y,
+    });
+  }
+  for (let i = 0; i < path.points.length; i++) if (path.s[i] > sJoin + 0.5) pts.push(path.points[i]);
+  const merged = new Path(pts);
+  let lead = 0;
+  for (let k = 1; k <= 12; k++) lead += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y);
+  const shift = lead - sJoin;
+  merged.route = path.route;
+  merged.events = (path.events ?? []).filter((e) => e.s + shift > 0).map((e) => ({ ...e, s: e.s + shift }));
+  const limits = path.speedLimits ?? [];
+  const startLimit = path.speedLimitAt ? path.speedLimitAt(sJoin) : 13.9;
+  merged.speedLimits = [{ s: 0, limit: startLimit }, ...limits.filter((e) => e.s + shift > 0).map((e) => ({ ...e, s: e.s + shift }))];
+  merged.speedLimitAt = (s) => {
+    let lim = merged.speedLimits[0].limit;
+    for (const e of merged.speedLimits) if (e.s <= s) lim = e.limit;
+    return lim;
+  };
+  return merged;
 }
 
 function randomDestination() {
@@ -225,6 +267,29 @@ function randomDestination() {
   }
 }
 
+/** How far the car is from the planned route: distance (m) and heading mismatch (rad). */
+function offRoute() {
+  const path = state.route?.path;
+  if (!path || state.route.remote) return null;
+  const p = path.project(ego.x, ego.y);
+  let dh = Math.abs(((ego.yaw - p.heading + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI);
+  return { distance: p.distance, heading: dh };
+}
+
+/**
+ * Plan again from where the car is now to the same destination. Used when the
+ * driver hands control back after driving somewhere else: following the old line
+ * would cut across lanes, kerbs and other traffic to get back onto it.
+ */
+function rerouteFromHere(why) {
+  if (bridge.connected) return;
+  if (!state.destination) return randomDestination();
+  const dest = { ...state.destination };
+  hud.log('route', `Rerouting from here (${why})`, state.t);
+  setDestination(dest);
+  state.lastReroute = state.t;
+}
+
 function engage(on = true) {
   if (bridge.connected) {
     bridge.send({ type: 'engage', on });
@@ -234,6 +299,8 @@ function engage(on = true) {
     autopilot.disengage('driver request');
     return;
   }
+  const off = offRoute();
+  if (!state.route || (off && (off.distance > 2.5 || off.heading > Math.PI / 4))) rerouteFromHere('off the planned route');
   const res = autopilot.engage(state.t * 1000);
   if (!res.ok) hud.log('warn', `Cannot engage: ${res.reason}`, state.t);
 }
@@ -496,7 +563,7 @@ function perceive() {
 
 function physics(dt) {
   state.t += dt;
-  signals.update(state.t);
+  signals.update(state.t, ego);
   // control: autopilot when active, else the human
   let target;
   if (isActive() && state.cmd.active) target = { steer: state.cmd.steer, accel: state.cmd.accel };
@@ -636,6 +703,7 @@ function frame(now) {
       }
       physics(dt);
     }
+    routeWatchdog();
     autoplayTick();
   }
   syncScene();
@@ -668,6 +736,14 @@ function frame(now) {
     brain: bridge.connected ? `TALOS Core · ${bridge.latencyMs ?? '…'} ms RTT` : `In-browser · ${ENGINE_LABEL}`,
     stats: { distance: state.stats.distance, engagedPct: Math.round((state.stats.engaged / total) * 100), disengagements: state.stats.disengagements, collisions: state.stats.collisions },
   });
+}
+
+/** While engaged, never chase a route the car has drifted away from: plan a fresh one. */
+function routeWatchdog() {
+  if (!isActive() || bridge.connected) return;
+  if (state.t - (state.lastReroute ?? -10) < 3) return;
+  const off = offRoute();
+  if (off && (off.distance > 6 || (off.distance > 2.5 && off.heading > Math.PI / 2))) rerouteFromHere('drifted off route');
 }
 
 /** Self-driving showcase: pick destinations and engage automatically. */
