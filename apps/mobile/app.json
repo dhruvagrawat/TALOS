@@ -65,6 +65,12 @@
           "backgroundColor": "#07090b"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "93a890b2-f818-4fc2-9a8d-b916a90be763"
+      }
+    },
+    "owner": "dhruvagrawat"
   }
 }
