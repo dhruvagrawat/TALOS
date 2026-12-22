@@ -1,4 +1,4 @@
-# TALOS app: privacy policy (draft to publish at https://talos.dhruvagrawat.com/privacy)
+# TALOS app: privacy policy
 
 _Last updated: 22 December 2026_
 
