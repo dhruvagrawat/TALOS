@@ -18,7 +18,6 @@
     },
     "android": {
       "package": "org.talos.mobile",
-      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#071017",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -63,6 +62,14 @@
           "imageWidth": 160,
           "resizeMode": "contain",
           "backgroundColor": "#07090b"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
         }
       ]
     ],
