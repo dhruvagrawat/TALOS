@@ -40,3 +40,7 @@ yarn-error.*
 /ios
 /android
 dist-web/
+
+# store builds
+*.aab
+*.apk

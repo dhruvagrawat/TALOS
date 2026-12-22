@@ -6,6 +6,8 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
+    "backgroundColor": "#07090b",
+    "description": "Control and monitor a TALOS autonomous car, and record drives for the open dataset.",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "org.talos.mobile",
@@ -15,17 +17,29 @@
       }
     },
     "android": {
+      "package": "org.talos.mobile",
+      "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#07090b",
+        "backgroundColor": "#071017",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "org.talos.mobile",
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION"
+      ],
+      "blockedPermissions": [
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "com.google.android.gms.permission.AD_ID"
       ]
     },
     "web": {
@@ -36,16 +50,21 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "TALOS records your GPS track while you record a drive, and shows where you are on the map."
+          "locationWhenInUsePermission": "TALOS records your GPS track while you record a drive, and shows where you are on the map.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
+        }
+      ],
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#07090b"
         }
       ]
-    ],
-    "backgroundColor": "#07090b",
-    "description": "Control and monitor a TALOS autonomous car, and record drives for the open dataset.",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#07090b"
-    }
+    ]
   }
 }
