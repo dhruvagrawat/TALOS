@@ -16,6 +16,7 @@ Contract (kept deliberately tiny so any model/runtime can implement it):
 bbox is in pixels of the image that was sent. Core rescales to the camera's calibrated
 resolution and does all the 3D geometry, tracking and planning itself.
 """
+
 from __future__ import annotations
 
 import os
@@ -24,7 +25,13 @@ import time
 import cv2
 import numpy as np
 from fastapi import FastAPI, Request, Response
+from starlette.concurrency import run_in_threadpool
 from ultralytics import YOLO
+
+try:
+    from .guard import MAX_BODY_BYTES, check_image
+except ImportError:  # run as a plain script from ml/serve
+    from guard import MAX_BODY_BYTES, check_image
 
 MODEL_PATH = os.environ.get("TALOS_MODEL", "yolo11n.pt")  # downloaded automatically on first run
 CONF = float(os.environ.get("TALOS_CONF", "0.35"))
@@ -69,12 +76,23 @@ def health():
 
 @app.post("/detect")
 async def detect(request: Request):
-    body = await request.body()
+    declared = int(request.headers.get("content-length") or 0)
+    if declared > MAX_BODY_BYTES:
+        return Response(status_code=413, content=f"image larger than {MAX_BODY_BYTES // 2**20} MB")
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > MAX_BODY_BYTES:
+            return Response(status_code=413, content=f"image larger than {MAX_BODY_BYTES // 2**20} MB")
+    refused = check_image(bytes(body))
+    if refused:
+        return Response(status_code=refused[0], content=refused[1])
     img = cv2.imdecode(np.frombuffer(body, np.uint8), cv2.IMREAD_COLOR)
     if img is None:
-        return Response(status_code=415, content="body must be a JPEG/PNG image")
+        return Response(status_code=415, content="body must be a JPEG or PNG image")
     t0 = time.perf_counter()
-    result = model.predict(img, imgsz=IMG_SIZE, conf=CONF, verbose=False)[0]
+    # inference takes tens of milliseconds on a CPU: keep it off the event loop so other cameras are served
+    result = (await run_in_threadpool(model.predict, img, imgsz=IMG_SIZE, conf=CONF, verbose=False))[0]
     names = result.names
     detections = []
     for box, score, cls_id in zip(result.boxes.xyxy.tolist(), result.boxes.conf.tolist(), result.boxes.cls.tolist()):
@@ -82,8 +100,12 @@ async def detect(request: Request):
         if not cls:
             continue
         x1, y1, x2, y2 = box
-        det = {"cls": cls, "score": round(float(score), 3), "bbox": [round(x1, 1), round(y1, 1), round(x2 - x1, 1), round(y2 - y1, 1)]}
+        det = {
+            "cls": cls,
+            "score": round(float(score), 3),
+            "bbox": [round(x1, 1), round(y1, 1), round(x2 - x1, 1), round(y2 - y1, 1)],
+        }
         if cls == "traffic_light":
-            det["state"] = light_state(img[int(y1):int(y2), int(x1):int(x2)])
+            det["state"] = light_state(img[int(y1) : int(y2), int(x1) : int(x2)])
         detections.append(det)
     return {"detections": detections, "model": MODEL_PATH, "ms": round((time.perf_counter() - t0) * 1000, 1)}

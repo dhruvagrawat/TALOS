@@ -5,6 +5,10 @@ Notable changes to TALOS. Newest first. Dates are UTC.
 ## Unreleased (upgrade/talos)
 
 ### Security
+- **Perception service limits.**
+  - Bodies are capped at 8 MB (`TALOS_MAX_BODY_MB`).
+  - Images are capped at 24 megapixels (`TALOS_MAX_MEGAPIXELS`), read from the PNG or JPEG header before decoding, so a tiny file declaring a huge canvas is refused with 413.
+  - Inference runs in a worker thread, so one slow frame no longer blocks other cameras.
 - **Core validates what it is sent.**
   - A request body can no longer change which command runs: `{"type":"engage"}` sent to `/api/report` used to engage the car.
   - Destinations must be finite coordinates in range.
