@@ -4,14 +4,10 @@ import { App } from './App';
 import './styles.css';
 import type { PageData } from './types';
 
-declare global {
-  interface Window {
-    __TALOS__?: PageData;
-  }
-}
-
 const root = document.getElementById('root')!;
-const data = window.__TALOS__;
+// Page data is a JSON block, not a script, so the Content-Security-Policy can forbid inline scripts.
+const blob = document.getElementById('talos-data')?.textContent;
+const data: PageData | undefined = blob ? JSON.parse(blob) : undefined;
 
 if (data) {
   // Docs HTML is not duplicated into the data blob: reuse what the server rendered.

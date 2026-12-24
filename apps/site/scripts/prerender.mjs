@@ -287,7 +287,7 @@ async function main() {
     const page = template
       .replace('<!--app-head-->', head(r))
       .replace('<!--app-html-->', html)
-      .replace('<!--app-data-->', `<script>window.__TALOS__=${JSON.stringify(clientData).replace(/</g, '\\u003c')}</script>`);
+      .replace('<!--app-data-->', `<script type="application/json" id="talos-data">${JSON.stringify(clientData).replace(/</g, '\\u003c')}</script>`);
     const out = r.route === '/404' ? path.join(dist, '404.html') : path.join(dist, r.route, 'index.html');
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.writeFileSync(out, page);

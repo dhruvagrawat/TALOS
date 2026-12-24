@@ -5,6 +5,11 @@ Notable changes to TALOS. Newest first. Dates are UTC.
 ## Unreleased (upgrade/talos)
 
 ### Security
+- **Security headers on the deployed site.**
+  - Website pages get a strict Content-Security-Policy: only the site's own scripts run. The page data moved from an inline script to a JSON block to allow this.
+  - The browser apps under `/apps/` get a policy that still allows their import maps, the three.js, Leaflet and TensorFlow.js CDNs, WebAssembly and connections to Core.
+  - All pages refuse to be framed.
+  - A Permissions-Policy grants the camera and motion sensors only to the camera node.
 - **Perception service limits.**
   - Bodies are capped at 8 MB (`TALOS_MAX_BODY_MB`).
   - Images are capped at 24 megapixels (`TALOS_MAX_MEGAPIXELS`), read from the PNG or JPEG header before decoding, so a tiny file declaring a huge canvas is refused with 413.
