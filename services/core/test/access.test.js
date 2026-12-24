@@ -88,3 +88,24 @@ test('a sensor cannot smuggle markup or junk numbers into what dashboards render
     hub.close();
   }
 });
+
+test('request bodies cannot change the command, and bad input is refused before the planner', async () => {
+  const core = await createCore({ port: 0, host: '127.0.0.1', log: 'silent', vehicle: 'dryrun', fleetUrl: '', token: '', allowedOrigins: [] });
+  const base = `http://127.0.0.1:${core.port}`;
+  const post = (path, body) => fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+  try {
+    const engaged = [];
+    core.brain.engage = () => (engaged.push(true), { ok: true });
+    const r = await (await post('/api/report', JSON.stringify({ type: 'engage', hazard: 'pothole', at: { lat: 28.6, lon: 77.2 } }))).json();
+    assert.equal(engaged.length, 0, 'a hazard report must never engage');
+    assert.equal(r.ok, true);
+    for (const body of ['{"lat":"abc","lon":77}', '{"lat":95,"lon":77}', '{}', 'not json', '[1,2]']) {
+      const res = await post('/api/destination', body);
+      assert.equal(res.status, 400, body);
+      assert.match((await res.json()).error, /destination needs|body must be/);
+    }
+    assert.equal((await fetch(`${base}/api/hazards?bbox=a,b`)).status, 200);
+  } finally {
+    await core.close();
+  }
+});

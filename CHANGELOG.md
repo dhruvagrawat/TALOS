@@ -5,6 +5,11 @@ Notable changes to TALOS. Newest first. Dates are UTC.
 ## Unreleased (upgrade/talos)
 
 ### Security
+- **Core validates what it is sent.**
+  - A request body can no longer change which command runs: `{"type":"engage"}` sent to `/api/report` used to engage the car.
+  - Destinations must be finite coordinates in range.
+  - `bbox` is checked, and bodies must be JSON objects.
+  - JSON parse errors no longer leak parser internals.
 - **Fleet server hardening.**
   - The default `dev-token` is now accepted only from the same machine; `FLEET_ALLOW_DEV_TOKEN=1` lifts that on a private network.
   - Tokens are compared in constant time.

@@ -113,7 +113,7 @@ export async function createCore(overrides = {}) {
   async function command(msg) {
     switch (msg.type) {
       case 'destination': {
-        const dest = msg.lat !== undefined ? { lat: Number(msg.lat), lon: Number(msg.lon) } : { x: Number(msg.x), y: Number(msg.y) };
+        const dest = destinationOf(msg);
         const r = await brain.setDestination(dest);
         broadcast({ type: 'route', geometry: r.geometry, lengthM: r.lengthM });
         return { ok: true, lengthM: Math.round(r.lengthM) };
@@ -149,12 +149,13 @@ export async function createCore(overrides = {}) {
         if (denied) return json(res, denied[0], { ok: false, error: denied[1] });
       }
       if (url.pathname === '/api/status') return json(res, 200, status());
-      if (url.pathname === '/api/destination' && req.method === 'POST') return json(res, 200, await command({ type: 'destination', ...(await body(req)) }));
-      if (url.pathname === '/api/engage' && req.method === 'POST') return json(res, 200, await command({ type: 'engage', ...(await body(req)) }));
-      if (url.pathname === '/api/report' && req.method === 'POST') return json(res, 200, await command({ type: 'event', ...(await body(req)) }));
+      if (url.pathname === '/api/destination' && req.method === 'POST') return json(res, 200, await command({ ...(await body(req)), type: 'destination' }));
+      if (url.pathname === '/api/engage' && req.method === 'POST') return json(res, 200, await command({ ...(await body(req)), type: 'engage' }));
+      if (url.pathname === '/api/report' && req.method === 'POST') return json(res, 200, await command({ ...(await body(req)), type: 'event' }));
       if (url.pathname === '/api/hazards') {
         const bbox = url.searchParams.get('bbox')?.split(',').map(Number);
-        return json(res, 200, { hazards: await fleet.hazards(bbox).catch(() => []) });
+        const valid = bbox?.length === 4 && bbox.every(Number.isFinite) ? bbox : undefined;
+        return json(res, 200, { hazards: await fleet.hazards(valid).catch(() => []) });
       }
       if (url.pathname.startsWith('/api/')) return json(res, 404, { error: 'not found' });
       return serveStatic(url.pathname, res, config.staticRoot ?? REPO_ROOT);
@@ -330,8 +331,28 @@ async function body(req) {
     if (size > 64 * 1024) throw new Error('body too large');
     chunks.push(c);
   }
-  const text = Buffer.concat(chunks).toString() || '{}';
-  return JSON.parse(text);
+  let parsed;
+  try {
+    parsed = JSON.parse(Buffer.concat(chunks).toString() || '{}');
+  } catch {
+    throw new Error('body must be JSON');
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('body must be a JSON object');
+  return parsed;
+}
+
+/** {lat, lon} in degrees or {x, y} in metres in the local frame; anything else is refused before it reaches the planner */
+function destinationOf(msg) {
+  if (msg.lat !== undefined || msg.lon !== undefined) {
+    const lat = Number(msg.lat);
+    const lon = Number(msg.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) throw new Error('destination needs lat in [-90, 90] and lon in [-180, 180]');
+    return { lat, lon };
+  }
+  const x = Number(msg.x);
+  const y = Number(msg.y);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error('destination needs {lat, lon} or {x, y}');
+  return { x, y };
 }
 
 function serveStatic(pathname, res, root) {
