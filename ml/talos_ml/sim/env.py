@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
+from typing import ClassVar
 
 import numpy as np
 
@@ -135,7 +136,7 @@ class EpisodeStats:
 class DrivingEnv:
     """One ego car on a random route. See the module docstring."""
 
-    metadata = {"render_modes": []}
+    metadata: ClassVar[dict] = {"render_modes": []}
 
     def __init__(self, world: RoadGraph | str | None = None, config: EnvConfig | None = None):
         self.g = world if isinstance(world, RoadGraph) else open_world(world)
@@ -233,8 +234,15 @@ class DrivingEnv:
             kind = self.rng.choice(["car", "auto", "bike", "bus"], p=[0.55, 0.2, 0.17, 0.08])
             length = {"car": 4.2, "auto": 2.8, "bike": 2.0, "bus": 11.0}[kind]
             v0 = lim * float(self.rng.uniform(0.55, 1.0)) * (0.8 if kind in ("auto", "bus") else 1.0)
-            self.vehicles.append(Vehicle(s=float(s0), v=v0 * float(self.rng.uniform(0.3, 1.0)), v0=v0, length=length,
-                                         lateral=float(self.rng.uniform(-0.4, 0.4)) if kind == "bike" else 0.0))
+            self.vehicles.append(
+                Vehicle(
+                    s=float(s0),
+                    v=v0 * float(self.rng.uniform(0.3, 1.0)),
+                    v0=v0,
+                    length=length,
+                    lateral=float(self.rng.uniform(-0.4, 0.4)) if kind == "bike" else 0.0,
+                )
+            )
 
     def _spawn_pedestrians(self) -> None:
         self.peds = []
@@ -244,8 +252,14 @@ class DrivingEnv:
         for s0 in sites[: max(n, len(self.path.crossings))]:
             direction = 1.0 if self.rng.random() < 0.5 else -1.0
             hw = float(self.path.half_width[self.path.index_at(s0)])
-            self.peds.append(Pedestrian(s=float(s0), lateral=-direction * (hw + 1.0), speed=direction * float(self.rng.uniform(1.0, 1.7)),
-                                        trigger=float(self.rng.uniform(25.0, 60.0))))
+            self.peds.append(
+                Pedestrian(
+                    s=float(s0),
+                    lateral=-direction * (hw + 1.0),
+                    speed=direction * float(self.rng.uniform(1.0, 1.7)),
+                    trigger=float(self.rng.uniform(25.0, 60.0)),
+                )
+            )
 
     # ------------------------------------------------------------------ signals
     def signal_state(self, node: int, t: float | None = None) -> tuple[str, float]:
@@ -308,7 +322,13 @@ class DrivingEnv:
         # Scale matters: a whole route is worth ~0.1/m of progress (≈100 for 1 km), so every
         # terminal failure must cost more than finishing earns, or RL learns to trade crashes
         # for speed. (An earlier version charged 10 + v per collision and PPO did exactly that.)
-        reward = 0.1 * ds - 0.02 * self.lat ** 2 - 0.002 * min(jerk * jerk, 400.0) - 0.05 * over - 0.01 * abs(a[0] - self.prev_action[0])
+        reward = (
+            0.1 * ds
+            - 0.02 * self.lat**2
+            - 0.002 * min(jerk * jerk, 400.0)
+            - 0.05 * over
+            - 0.01 * abs(a[0] - self.prev_action[0])
+        )
         terminated = truncated = False
 
         # red light: crossing a stop line on red (yellow is allowed once committed)

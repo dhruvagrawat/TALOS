@@ -237,7 +237,7 @@ Impact, effort and risk: H / M / L. Each item gets a commit and a CHANGELOG entr
 ### Phase 2.3: Performance and code cleanup
 - [ ] **P1.** Website: load each page's code only when needed and load motion on demand (M7). *Impact M, effort M, risk M*
 - [ ] **P2.** Remove the unused media from `apps/site/public/media` and re-encode `delhi.mp4` from the new capture (M8). *Impact M, effort L, risk L*
-- [ ] **P3.** `ruff --fix` and `ruff format` in `ml/`, fix the rest by hand, add ruff to CI (L1). *Impact L, effort L, risk L*
+- [x] **P3.** `ruff --fix` and `ruff format` in `ml/`, fix the rest by hand, add ruff to CI (L1). *Impact L, effort L, risk L*
 - [ ] **P4.** Remove comments that restate the code, unused helpers and vague names in the files touched above. *Impact L, effort L, risk L*
 
 ### Phase 2.4: Design

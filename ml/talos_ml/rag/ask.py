@@ -45,16 +45,35 @@ def ask(question: str, index: Index, k: int = 6, backend: str = "auto", model: s
     errors = []
     if backend in ("auto", "openai") and url:
         try:
-            r = _post(url.rstrip("/") + "/chat/completions", {"model": model or os.environ.get("TALOS_LLM_MODEL", "local"), "messages": messages, "temperature": 0.2})
+            r = _post(
+                url.rstrip("/") + "/chat/completions",
+                {
+                    "model": model or os.environ.get("TALOS_LLM_MODEL", "local"),
+                    "messages": messages,
+                    "temperature": 0.2,
+                },
+            )
             return {"answer": r["choices"][0]["message"]["content"], "sources": sources, "backend": "openai"}
         except Exception as e:  # noqa: BLE001
             errors.append(f"openai-compatible server at {url}: {e}")
     if backend in ("auto", "ollama"):
         try:
-            r = _post(f"{OLLAMA}/api/chat", {"model": model or os.environ.get("TALOS_LLM_MODEL", "qwen2.5:3b"), "messages": messages, "stream": False,
-                                             "options": {"temperature": 0.2}})
+            r = _post(
+                f"{OLLAMA}/api/chat",
+                {
+                    "model": model or os.environ.get("TALOS_LLM_MODEL", "qwen2.5:3b"),
+                    "messages": messages,
+                    "stream": False,
+                    "options": {"temperature": 0.2},
+                },
+            )
             return {"answer": r["message"]["content"], "sources": sources, "backend": "ollama"}
         except Exception as e:  # noqa: BLE001
             errors.append(f"ollama at {OLLAMA}: {e}")
-    return {"answer": None, "sources": sources, "passages": [{"title": c.title, "source": c.source, "text": c.text} for c, _ in hits],
-            "backend": None, "errors": errors}
+    return {
+        "answer": None,
+        "sources": sources,
+        "passages": [{"title": c.title, "source": c.source, "text": c.text} for c, _ in hits],
+        "backend": None,
+        "errors": errors,
+    }

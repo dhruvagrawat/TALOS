@@ -11,17 +11,23 @@ def test_stemming_groups_word_forms():
 
 def test_chunk_markdown(tmp_path: Path):
     md = tmp_path / "x.md"
-    md.write_text("# Title\n\nIntro paragraph that is long enough to be kept as a chunk of text.\n\n## Signals\n\nGreen lasts 24 seconds, amber 3 and all-red 2 in every phase of the cycle.\n")
+    md.write_text(
+        "# Title\n\nIntro paragraph that is long enough to be kept as a chunk of text.\n\n## Signals\n\nGreen lasts 24 seconds, amber 3 and all-red 2 in every phase of the cycle.\n"
+    )
     chunks = chunk_markdown(md, root=tmp_path)
     assert [c.title for c in chunks] == ["Title", "Title › Signals"]
 
 
 def test_bm25_ranks_the_right_chunk():
-    idx = Index([
-        Chunk("a", "a.md", "Signals", "Green lasts 24 s, amber 3 s, all-red 2 s at every junction controller."),
-        Chunk("b", "b.md", "Calibration", "Measure the mount height of the camera; it sets the scale of distances."),
-        Chunk("c", "c.md", "Fleet", "Uploads are deduplicated by SHA-256 and rate limited per IP."),
-    ])
+    idx = Index(
+        [
+            Chunk("a", "a.md", "Signals", "Green lasts 24 s, amber 3 s, all-red 2 s at every junction controller."),
+            Chunk(
+                "b", "b.md", "Calibration", "Measure the mount height of the camera; it sets the scale of distances."
+            ),
+            Chunk("c", "c.md", "Fleet", "Uploads are deduplicated by SHA-256 and rate limited per IP."),
+        ]
+    )
     assert idx.search("how is the camera calibrated", k=1)[0][0].id == "b"
     assert idx.search("how long is the amber light", k=1)[0][0].id == "a"
 

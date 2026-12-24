@@ -21,7 +21,7 @@ def test_route_and_path(grid):
     assert p.length > 1500
     assert np.all(np.isfinite(p.x)) and np.all(np.diff(p.s) > 0)
     # lane offset: left-hand traffic keeps the path left of the centre line
-    s, lat, _ = p.project(grid.nx[0], grid.ny[0])
+    s, _lat, _ = p.project(grid.nx[0], grid.ny[0])
     assert s < 15
 
 
@@ -68,7 +68,7 @@ def test_red_light_is_penalised(grid):
         env.reset(seed=seed)
         if env.path.signals:
             break
-    s_stop, node = env.path.signals[0]
+    s_stop, _node = env.path.signals[0]
     # force the signal red forever and floor it
     env.signal_state = lambda n, t=None: ("red", 99.0)
     total = 0.0

@@ -21,7 +21,7 @@ gym = ["gymnasium>=0.29"]
 vision = ["opencv-python-headless>=4.9", "ultralytics>=8.3"]
 # retrieval: BM25 works with no extras; these add dense embeddings
 rag = ["sentence-transformers>=3.0"]
-dev = ["pytest>=8", "ruff>=0.5"]
+dev = ["pytest>=8", "ruff>=0.16,<0.17"]
 all = ["talos-ml[train,gym,vision,rag,dev]"]
 
 [project.scripts]

@@ -10,6 +10,9 @@ Notable changes to TALOS. Newest first. Dates are UTC.
   - With Playwright installed: also loads every page at 1440 and 390 px and checks for console errors, sideways scrolling and hydration.
 - Core, Fleet, datalog and perception gained security regression tests (see Security).
 
+### Changed
+- `ml/` is lint-clean and formatted with ruff, and CI now enforces both. This removed an unused tensor in PPO and two unused variables in tests, and the RAG index loader now closes its file. Ruff is pinned to 0.16.x so new rules don't break CI unannounced.
+
 ### Fixed
 - The roadmap and 404 pages had one-word meta descriptions.
 

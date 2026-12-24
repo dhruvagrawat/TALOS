@@ -6,8 +6,11 @@ from talos_ml.data.tdl import DriveLog, write_minimal
 
 
 def test_read_drive_log(tmp_path):
-    recs = [{"t": 0, "type": "gps", "lat": 28.63, "lon": 77.21, "speed": 0}, {"t": 20, "type": "imu", "ax": 0.1, "ay": 0, "az": 9.8},
-            {"t": 1000, "type": "event", "kind": "hard_brake", "value": -3.4}]
+    recs = [
+        {"t": 0, "type": "gps", "lat": 28.63, "lon": 77.21, "speed": 0},
+        {"t": 20, "type": "imu", "ax": 0.1, "ay": 0, "az": 9.8},
+        {"t": 1000, "type": "event", "kind": "hard_brake", "value": -3.4},
+    ]
     p = write_minimal(tmp_path / "d.talos.zip", recs, {"region": {"city": "New Delhi", "country": "IN"}})
     dl = DriveLog.open(p)
     assert len(dl.of("gps")) == 1

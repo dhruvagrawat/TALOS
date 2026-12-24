@@ -27,14 +27,38 @@ FLAG_STOP = 4
 FLAG_GIVE_WAY = 8
 
 #: road classes the environment is allowed to route over (no service roads or tracks)
-DRIVABLE = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential",
-            "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link", "road"}
+DRIVABLE = {
+    "motorway",
+    "trunk",
+    "primary",
+    "secondary",
+    "tertiary",
+    "unclassified",
+    "residential",
+    "motorway_link",
+    "trunk_link",
+    "primary_link",
+    "secondary_link",
+    "tertiary_link",
+    "road",
+}
 
 #: the main-road network: what the environment routes over in a city-sized world. Residential
 #: lanes in Delhi's colonies turn at right angles tighter than a car's turning circle once the
 #: route is offset into its lane, so a route through them is rejected and sampling would starve.
-ARTERIAL = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified",
-            "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link"}
+ARTERIAL = {
+    "motorway",
+    "trunk",
+    "primary",
+    "secondary",
+    "tertiary",
+    "unclassified",
+    "motorway_link",
+    "trunk_link",
+    "primary_link",
+    "secondary_link",
+    "tertiary_link",
+}
 
 
 @dataclass
@@ -96,7 +120,9 @@ class RoadGraph:
         """Polyline of edge ``k`` in travel direction, endpoints included, shape (n, 3)."""
         a, b = self.a[k], self.b[k]
         g0, gn = self.geom_start[k], self.geom_count[k]
-        pts = np.vstack([[self.nx[a], self.ny[a], self.nz[a]], self.geom[g0:g0 + gn], [self.nx[b], self.ny[b], self.nz[b]]])
+        pts = np.vstack(
+            [[self.nx[a], self.ny[a], self.nz[a]], self.geom[g0 : g0 + gn], [self.nx[b], self.ny[b], self.nz[b]]]
+        )
         return pts[::-1] if rev else pts
 
     def is_one_way(self, k: int) -> bool:
@@ -108,8 +134,9 @@ class RoadGraph:
         ok = np.array([c in classes for c in self.classes])
         return ok[self.cls]
 
-    def route(self, start: int, goal: int, max_expand: int = 200_000,
-              allowed: np.ndarray | None = None) -> list[tuple[int, bool]] | None:
+    def route(
+        self, start: int, goal: int, max_expand: int = 200_000, allowed: np.ndarray | None = None
+    ) -> list[tuple[int, bool]] | None:
         """Fastest route by free-flow travel time (A* with a straight-line heuristic).
 
         ``allowed`` is an optional boolean mask over edges; other edges are never used.
@@ -117,7 +144,7 @@ class RoadGraph:
         """
         vmax = float(self.speed.max()) or 20.0
         gx, gy = self.nx[goal], self.ny[goal]
-        h = lambda v: math.hypot(self.nx[v] - gx, self.ny[v] - gy) / vmax  # noqa: E731
+        h = lambda v: math.hypot(self.nx[v] - gx, self.ny[v] - gy) / vmax
         best = {start: 0.0}
         prev: dict[int, tuple[int, int, bool]] = {}
         heap = [(h(start), 0.0, start)]
@@ -180,13 +207,26 @@ def load_graph(path: str | Path | None = None, region: str = "delhi") -> RoadGra
     g[:, :2] /= 10.0
     g[:, 2] /= 100.0
     return RoadGraph(
-        nx=_cumsum(N["x"]) / 10, ny=_cumsum(N["y"]) / 10, nz=_cumsum(N["z"]) / 100, nflags=np.asarray(N["f"], dtype=np.uint8),
-        a=np.asarray(E["a"], dtype=np.int64), b=np.asarray(E["b"], dtype=np.int64), dir=np.asarray(E["dir"], dtype=np.uint8),
-        length=np.asarray(E["len"], dtype=np.float64) / 10, speed=np.asarray(E["spd"], dtype=np.float64) / 3.6,
-        cls=np.asarray(E["cls"], dtype=np.int64), lanes_fwd=np.asarray(E["lf"], dtype=np.int64), lanes_back=np.asarray(E["lb"], dtype=np.int64),
-        width=np.asarray(E["w"], dtype=np.float64) / 10, name=np.asarray(E["nm"], dtype=np.int64),
-        geom_start=np.asarray(E["g0"], dtype=np.int64), geom_count=np.asarray(E["gn"], dtype=np.int64), geom=g,
-        classes=list(j["classes"]), names=list(j["names"]), driving_side=side,
+        nx=_cumsum(N["x"]) / 10,
+        ny=_cumsum(N["y"]) / 10,
+        nz=_cumsum(N["z"]) / 100,
+        nflags=np.asarray(N["f"], dtype=np.uint8),
+        a=np.asarray(E["a"], dtype=np.int64),
+        b=np.asarray(E["b"], dtype=np.int64),
+        dir=np.asarray(E["dir"], dtype=np.uint8),
+        length=np.asarray(E["len"], dtype=np.float64) / 10,
+        speed=np.asarray(E["spd"], dtype=np.float64) / 3.6,
+        cls=np.asarray(E["cls"], dtype=np.int64),
+        lanes_fwd=np.asarray(E["lf"], dtype=np.int64),
+        lanes_back=np.asarray(E["lb"], dtype=np.int64),
+        width=np.asarray(E["w"], dtype=np.float64) / 10,
+        name=np.asarray(E["nm"], dtype=np.int64),
+        geom_start=np.asarray(E["g0"], dtype=np.int64),
+        geom_count=np.asarray(E["gn"], dtype=np.int64),
+        geom=g,
+        classes=list(j["classes"]),
+        names=list(j["names"]),
+        driving_side=side,
     )
 
 
@@ -205,7 +245,7 @@ def synthetic_grid(n: int = 8, spacing: float = 160.0, seed: int = 0) -> RoadGra
             flags.append(FLAG_SIGNAL if (i + j) % 2 == 0 and 0 < i < n - 1 and 0 < j < n - 1 else 0)
     classes = ["primary", "secondary", "residential"]
     a, b, length, speed, cls, geom_start, geom_count, geom, width, lanes = [], [], [], [], [], [], [], [], [], []
-    idx = lambda i, j: j * n + i  # noqa: E731
+    idx = lambda i, j: j * n + i
     for j in range(n):
         for i in range(n):
             for di, dj in ((1, 0), (0, 1)):
@@ -234,11 +274,26 @@ def synthetic_grid(n: int = 8, spacing: float = 160.0, seed: int = 0) -> RoadGra
                 width.append(13.0 if c == 0 else 7.0 if c == 1 else 6.0)
     m = len(a)
     return RoadGraph(
-        nx=np.array(nx), ny=np.array(ny), nz=np.zeros(len(nx)), nflags=np.array(flags, dtype=np.uint8),
-        a=np.array(a), b=np.array(b), dir=np.full(m, 3, dtype=np.uint8), length=np.array(length), speed=np.array(speed),
-        cls=np.array(cls), lanes_fwd=np.array(lanes), lanes_back=np.array(lanes), width=np.array(width), name=np.zeros(m, dtype=np.int64),
-        geom_start=np.array(geom_start), geom_count=np.array(geom_count), geom=np.array(geom, dtype=np.float64).reshape(-1, 3),
-        classes=classes, names=["Synthetic Road"], driving_side="left",
+        nx=np.array(nx),
+        ny=np.array(ny),
+        nz=np.zeros(len(nx)),
+        nflags=np.array(flags, dtype=np.uint8),
+        a=np.array(a),
+        b=np.array(b),
+        dir=np.full(m, 3, dtype=np.uint8),
+        length=np.array(length),
+        speed=np.array(speed),
+        cls=np.array(cls),
+        lanes_fwd=np.array(lanes),
+        lanes_back=np.array(lanes),
+        width=np.array(width),
+        name=np.zeros(m, dtype=np.int64),
+        geom_start=np.array(geom_start),
+        geom_count=np.array(geom_count),
+        geom=np.array(geom, dtype=np.float64).reshape(-1, 3),
+        classes=classes,
+        names=["Synthetic Road"],
+        driving_side="left",
     )
 
 

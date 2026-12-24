@@ -10,8 +10,16 @@ from ..policy import TorchPolicy, require_torch
 from ..rollout import Dataset
 
 
-def fit(policy: TorchPolicy, data: Dataset, epochs: int = 30, batch: int = 512, lr: float = 1e-3,
-        val_frac: float = 0.1, seed: int = 0, log=print) -> dict:
+def fit(
+    policy: TorchPolicy,
+    data: Dataset,
+    epochs: int = 30,
+    batch: int = 512,
+    lr: float = 1e-3,
+    val_frac: float = 0.1,
+    seed: int = 0,
+    log=print,
+) -> dict:
     """Mean-squared error on the tanh-squashed action, with a held-out validation split.
 
     Steering is weighted ×2: small steering errors compound into lane departures,
@@ -34,7 +42,7 @@ def fit(policy: TorchPolicy, data: Dataset, epochs: int = 30, batch: int = 512, 
         perm = torch.as_tensor(rng.permutation(tr))
         tot = 0.0
         for i in range(0, len(perm), batch):
-            b = perm[i:i + batch]
+            b = perm[i : i + batch]
             loss = (((policy.mean(X[b]) - Y[b]) ** 2) * w).mean()
             opt.zero_grad()
             loss.backward()

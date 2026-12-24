@@ -132,4 +132,14 @@ def build_path(g: RoadGraph, edges: list[tuple[int, bool]], step: float = 1.0, s
             signals.append((max(0.0, s_node - 4.0), node))  # stop line ~4 m before the junction centre
         elif g.nflags[node] & FLAG_CROSSING:
             crossings.append(s_node)
-    return Path(x=x, y=y, s=s, heading=heading, curvature=curv, speed_limit=limit, signals=signals, crossings=crossings, half_width=hws)
+    return Path(
+        x=x,
+        y=y,
+        s=s,
+        heading=heading,
+        curvature=curv,
+        speed_limit=limit,
+        signals=signals,
+        crossings=crossings,
+        half_width=hws,
+    )

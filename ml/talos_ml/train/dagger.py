@@ -14,13 +14,23 @@ from ..sim.expert import Expert
 from .bc import fit
 
 
-def dagger(policy: TorchPolicy, data: Dataset, env_factory, iters: int = 5, episodes: int = 40, epochs: int = 15,
-           beta0: float = 0.5, eval_episodes: int = 20, seed0: int = 50_000, log=print) -> tuple[Dataset, list[dict]]:
+def dagger(
+    policy: TorchPolicy,
+    data: Dataset,
+    env_factory,
+    iters: int = 5,
+    episodes: int = 40,
+    epochs: int = 15,
+    beta0: float = 0.5,
+    eval_episodes: int = 20,
+    seed0: int = 50_000,
+    log=print,
+) -> tuple[Dataset, list[dict]]:
     expert = Expert()
     env = env_factory()
     history = []
     for it in range(iters):
-        beta = beta0 * (0.5 ** it)
+        beta = beta0 * (0.5**it)
         new = []
         for e in range(episodes):
             _, ds = run_episode(env, policy, seed0 + it * 1000 + e, label=expert, beta=beta, record=True)
@@ -32,5 +42,7 @@ def dagger(policy: TorchPolicy, data: Dataset, env_factory, iters: int = 5, epis
         m = evaluate(env_factory, policy, episodes=eval_episodes)
         m["iteration"] = it + 1
         history.append(m)
-        log(f"  success {m['success_rate']:.0%}  collisions {m['collision_rate']:.2f}/ep  red {m['red_violations']}  offroad {m['offroad_rate']:.0%}  jerk {m['rms_jerk']}")
+        log(
+            f"  success {m['success_rate']:.0%}  collisions {m['collision_rate']:.2f}/ep  red {m['red_violations']}  offroad {m['offroad_rate']:.0%}  jerk {m['rms_jerk']}"
+        )
     return data, history

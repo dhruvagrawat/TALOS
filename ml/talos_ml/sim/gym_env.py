@@ -6,6 +6,8 @@ Needs ``pip install talos-ml[gym]``.
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
@@ -14,7 +16,7 @@ from .env import ACT_DIM, OBS_DIM, DrivingEnv, EnvConfig
 
 
 class TalosDriveEnv(gym.Env):
-    metadata = {"render_modes": []}
+    metadata: ClassVar[dict] = {"render_modes": []}
 
     def __init__(self, world: str | None = None, **config):
         self.inner = DrivingEnv(world, EnvConfig(**config))

@@ -22,7 +22,11 @@ def _env_factory(args):
 
 
 def _world_args(p):
-    p.add_argument("--world", default=None, help="'delhi' (default: the compiled world in the repo), 'synthetic', or a path to graph.json.gz")
+    p.add_argument(
+        "--world",
+        default=None,
+        help="'delhi' (default: the compiled world in the repo), 'synthetic', or a path to graph.json.gz",
+    )
     p.add_argument("--traffic", type=float, default=1.0, help="vehicles per 100 m of route")
     p.add_argument("--pedestrians", type=float, default=0.25, help="crossing pedestrians per 100 m")
 
@@ -71,13 +75,28 @@ def cmd_train(args):
     else:
         from .train.ppo import ppo
 
-        pol = TorchPolicy.load(args.init, with_value=True) if args.init else TorchPolicy(hidden=tuple(args.hidden), with_value=True)
-        hist = ppo(pol, factory, total_steps=args.steps, n_envs=args.envs, lr=args.lr, eval_episodes=min(args.eval_episodes, 20))
+        pol = (
+            TorchPolicy.load(args.init, with_value=True)
+            if args.init
+            else TorchPolicy(hidden=tuple(args.hidden), with_value=True)
+        )
+        hist = ppo(
+            pol,
+            factory,
+            total_steps=args.steps,
+            n_envs=args.envs,
+            lr=args.lr,
+            eval_episodes=min(args.eval_episodes, 20),
+        )
         info = {"history": hist, "eval": hist[-1] if hist else None}
-    pol.save(out, meta={"algo": args.algo, "world": args.world or "delhi", "created": time.strftime("%Y-%m-%dT%H:%M:%S")})
+    pol.save(
+        out, meta={"algo": args.algo, "world": args.world or "delhi", "created": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    )
     (out / "train.json").write_text(json.dumps(info, indent=2, default=float))
     ev = info.get("eval") or {}
-    print(f"saved → {out}  (success {ev.get('success_rate')}, collisions/ep {ev.get('collision_rate')}, red {ev.get('red_violations')})")
+    print(
+        f"saved → {out}  (success {ev.get('success_rate')}, collisions/ep {ev.get('collision_rate')}, red {ev.get('red_violations')})"
+    )
 
 
 def cmd_eval(args):
@@ -169,8 +188,12 @@ def cmd_rag(args):
         print(r["answer"].strip())
         print("\nSources:")
     else:
-        print("No local model answered (" + "; ".join(r.get("errors", [])) + ").\nStart one with `ollama serve` and `ollama pull qwen2.5:3b`, "
-              "or set TALOS_LLM_URL to an OpenAI-compatible server. The most relevant passages:\n")
+        print(
+            "No local model answered ("
+            + "; ".join(r.get("errors", []))
+            + ").\nStart one with `ollama serve` and `ollama pull qwen2.5:3b`, "
+            "or set TALOS_LLM_URL to an OpenAI-compatible server. The most relevant passages:\n"
+        )
         for i, p in enumerate(r["passages"]):
             print(f"[{i + 1}] {p['title']} ({p['source']})\n{p['text'][:700]}\n")
         print("Sources:")
@@ -179,7 +202,9 @@ def cmd_rag(args):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="talos-ml", description="TALOS machine learning: train, evaluate, data, retrieval. Laptop-first.")
+    ap = argparse.ArgumentParser(
+        prog="talos-ml", description="TALOS machine learning: train, evaluate, data, retrieval. Laptop-first."
+    )
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("world", help="describe the road graph the environment uses")
@@ -216,7 +241,9 @@ def main(argv=None):
     p.add_argument("--episodes", type=int, default=50)
     p.add_argument("--seed", type=int, default=10_000)
     p.add_argument("--gate", action="store_true", help="compare with the registry's current model")
-    p.add_argument("--register", action="store_true", help="record in ml/models/registry.json (promote if the gate passes)")
+    p.add_argument(
+        "--register", action="store_true", help="record in ml/models/registry.json (promote if the gate passes)"
+    )
     p.set_defaults(fn=cmd_eval)
 
     p = sub.add_parser("export", help="export a run to ONNX and/or JSON weights")

@@ -79,6 +79,9 @@ jobs:
           cache: pip
           cache-dependency-path: ml/pyproject.toml
       - run: pip install -e "ml[dev]"
+      - name: Lint and format (ruff)
+        working-directory: ml
+        run: ruff check . && ruff format --check .
       - name: Tests (gym on the real Delhi graph, expert, NumPy policy, data, RAG)
         working-directory: ml
         run: pytest -q
