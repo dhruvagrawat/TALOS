@@ -18,5 +18,7 @@ export function loadConfig(env = process.env) {
     sensorTimeoutMs: num(env.TALOS_SENSOR_TIMEOUT_MS, 400), // critical camera silence before a minimal-risk stop
     staticRoot: env.TALOS_STATIC_ROOT, // defaults to the monorepo root
     log: env.TALOS_LOG ?? 'info',
+    token: env.TALOS_TOKEN ?? '', // when set, every control path needs it (Bearer header or ?token=)
+    allowedOrigins: (env.TALOS_ALLOWED_ORIGINS ?? '').split(',').filter(Boolean), // extra web origins allowed to connect
   };
 }

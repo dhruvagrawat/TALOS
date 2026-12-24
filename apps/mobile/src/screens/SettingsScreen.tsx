@@ -51,7 +51,7 @@ export function SettingsScreen() {
             <Text style={styles.p}>A simulated car drives round India Gate inside the app, so you can try every screen without hardware. Nothing it shows is real.</Text>
           ) : (
             <>
-              <Field label="TALOS Core address" value={draft.coreUrl} onChangeText={(v) => set('coreUrl', v)} placeholder="192.168.1.20:8080" keyboardType="url" hint={urls ? `→ ${urls.ws}` : 'The laptop or in-car computer running `npm start -w @talos/core`. Phone and Core must be on the same network (car hotspot works).'} />
+              <Field label="TALOS Core address" value={draft.coreUrl} onChangeText={(v) => set('coreUrl', v)} placeholder="192.168.1.20:8080" keyboardType="url" hint={urls ? `→ ${urls.ws.replace(/token=[^&]+/, "token=•••")}` : 'The laptop or in-car computer running `npm start -w @talos/core`. Phone and Core must be on the same network (car hotspot works).'} />
             </>
           )}
           {link?.kind === 'demo' && settings.source === 'demo' ? (

@@ -14,6 +14,7 @@ import { Router } from './routing.js';
 import { FleetClient } from './fleet-client.js';
 import { Brain } from './brain.js';
 import { createVehicle } from './vehicles/index.js';
+import { createAccess, isLoopbackHost } from './access.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const STATIC_DIRS = ['apps/web', 'packages/autopilot/src', 'packages/brain/src', 'packages/brain/wasm', 'packages/protocol/src', 'packages/datalog/src'];
@@ -42,6 +43,7 @@ const MIME = {
 export async function createCore(overrides = {}) {
   const config = { ...loadConfig(), ...overrides };
   const log = createLogger(config.log, 'core');
+  const access = createAccess({ allowedOrigins: config.allowedOrigins, token: config.token });
   const viewers = new Set();
   const broadcast = (msg) => {
     const text = JSON.stringify(msg);
@@ -133,12 +135,20 @@ export async function createCore(overrides = {}) {
   // ------------------------------------------------------------------ HTTP
   async function handle(req, res) {
     const url = new URL(req.url, 'http://x');
-    res.setHeader('access-control-allow-origin', '*');
-    res.setHeader('access-control-allow-headers', 'content-type, authorization');
-    if (req.method === 'OPTIONS') return res.writeHead(204).end();
+    const origin = req.headers.origin;
+    res.setHeader('vary', 'Origin');
+    if (origin !== undefined && access.originAllowed(origin, req.headers.host)) {
+      res.setHeader('access-control-allow-origin', origin);
+      res.setHeader('access-control-allow-headers', 'content-type, authorization');
+    }
+    if (req.method === 'OPTIONS') return res.writeHead(res.hasHeader('access-control-allow-origin') ? 204 : 403).end();
     try {
+      if (url.pathname === '/api/health') return json(res, 200, { ok: true, uptime: process.uptime(), tokenRequired: access.tokenRequired });
+      if (url.pathname.startsWith('/api/')) {
+        const denied = access.check(req, url);
+        if (denied) return json(res, denied[0], { ok: false, error: denied[1] });
+      }
       if (url.pathname === '/api/status') return json(res, 200, status());
-      if (url.pathname === '/api/health') return json(res, 200, { ok: true, uptime: process.uptime() });
       if (url.pathname === '/api/destination' && req.method === 'POST') return json(res, 200, await command({ type: 'destination', ...(await body(req)) }));
       if (url.pathname === '/api/engage' && req.method === 'POST') return json(res, 200, await command({ type: 'engage', ...(await body(req)) }));
       if (url.pathname === '/api/report' && req.method === 'POST') return json(res, 200, await command({ type: 'event', ...(await body(req)) }));
@@ -160,8 +170,15 @@ export async function createCore(overrides = {}) {
   // ------------------------------------------------------------------ WebSockets
   const wss = new WebSocketServer({ noServer: true, maxPayload: 8 * 1024 * 1024, perMessageDeflate: false });
   server.on('upgrade', (req, socket, head) => {
-    const { pathname } = new URL(req.url, 'http://x');
+    const url = new URL(req.url, 'http://x');
+    const { pathname } = url;
     if (!['/ws/sensor', '/ws/sim', '/ws/viewer'].includes(pathname)) return socket.destroy();
+    const denied = access.check(req, url);
+    if (denied) {
+      log.warn(`refused ${pathname} from ${req.socket.remoteAddress} (origin ${req.headers.origin ?? 'none'}): ${denied[1]}`);
+      socket.end(`HTTP/1.1 ${denied[0]} ${denied[0] === 401 ? 'Unauthorized' : 'Forbidden'}\r\nconnection: close\r\ncontent-length: 0\r\n\r\n`);
+      return;
+    }
     wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req, pathname));
   });
 
@@ -277,6 +294,9 @@ export async function createCore(overrides = {}) {
   await new Promise((resolve) => server.listen(config.port, config.host, resolve));
   const port = server.address().port;
   const scheme = config.tlsCert ? 'https' : 'http';
+  if (!access.tokenRequired && !isLoopbackHost(config.host)) {
+    log.warn(`no TALOS_TOKEN set and listening on ${config.host}: any device on this network can connect and send commands. Set TALOS_TOKEN, or TALOS_HOST=127.0.0.1 to stay on this machine.`);
+  }
   log.info(`TALOS Core listening on ${scheme}://localhost:${port}  (vehicle=${vehicle.name}, brain=${brain.engine}, perception=${perception.name}, budget=${config.bandwidthKbps} kbps)`);
 
   return {

@@ -30,11 +30,18 @@ map.on('dragstart', () => (follow = false));
 let ws = null;
 let last = null;
 let httpBase = '';
+let httpToken = ''; // TALOS_TOKEN, when Core asks for one: pass it as ws://host:8080/ws/viewer?token=…
 const thumbs = new Map();
 
 function connect(url) {
   localStorage.setItem('talos.app.core', url);
-  httpBase = url.replace(/^ws/, 'http').replace(/\/ws\/viewer$/, '');
+  try {
+    const u = new URL(url);
+    httpToken = u.searchParams.get('token') ?? '';
+    httpBase = `${u.protocol === 'wss:' ? 'https:' : 'http:'}//${u.host}`;
+  } catch {
+    httpBase = '';
+  }
   ws?.close();
   ws = new WebSocket(url);
   ws.binaryType = 'arraybuffer';
@@ -47,6 +54,7 @@ function connect(url) {
   ws.onclose = () => {
     setConn('offline', 'off');
     $('engage').disabled = true;
+    explainRefusal();
     setTimeout(() => ws?.url === url && connect(url), 3000);
   };
   ws.onmessage = (e) => {
@@ -57,6 +65,17 @@ function connect(url) {
     else if (m.type === 'route' && m.geometry) drawRoute(m.geometry, true);
     else if (m.type === 'reply' && m.ok === false) logEvent({ t: Date.now(), type: 'warn', message: `${m.for}: ${m.reason}` });
   };
+}
+
+// A refused WebSocket looks like any other drop; ask Core why.
+async function explainRefusal() {
+  if (!httpBase) return;
+  try {
+    const h = await (await fetch(`${httpBase}/api/health`)).json();
+    if (h.tokenRequired && !httpToken) setConn('token required', 'off');
+  } catch {
+    /* Core is not reachable at all: "offline" is right */
+  }
 }
 
 function setConn(text, cls) {
@@ -205,7 +224,7 @@ const HZ_ICON = { pothole: '🕳️', construction: '🚧', accident: '💥', de
 async function loadHazards() {
   if (!httpBase) return;
   try {
-    const { hazards } = await (await fetch(`${httpBase}/api/hazards`)).json();
+    const { hazards } = await (await fetch(`${httpBase}/api/hazards`, { headers: httpToken ? { authorization: `Bearer ${httpToken}` } : {} })).json();
     hazardLayer.clearLayers();
     for (const h of hazards) {
       L.marker([h.lat, h.lon], { icon: L.divIcon({ className: 'hz', html: HZ_ICON[h.type] ?? '⚠️', iconSize: [24, 24] }) })
