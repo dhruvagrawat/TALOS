@@ -4,6 +4,15 @@ Notable changes to TALOS. Newest first. Dates are UTC.
 
 ## Unreleased (upgrade/talos)
 
+### Tests
+- **`npm run check:site`** checks the built website.
+  - Always: one `<h1>` per page, a title, a meta description and a canonical link; alt text on images; no inline scripts; internal links that resolve.
+  - With Playwright installed: also loads every page at 1440 and 390 px and checks for console errors, sideways scrolling and hydration.
+- Core, Fleet, datalog and perception gained security regression tests (see Security).
+
+### Fixed
+- The roadmap and 404 pages had one-word meta descriptions.
+
 ### Security
 - **Security headers on the deployed site.**
   - Website pages get a strict Content-Security-Policy: only the site's own scripts run. The page data moved from an inline script to a JSON block to allow this.

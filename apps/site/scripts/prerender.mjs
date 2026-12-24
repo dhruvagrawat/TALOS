@@ -239,7 +239,7 @@ function routes(stats, docs) {
       },
     ],
   }));
-  return [...base, ...docRoutes, { route: '/404', title: 'Not found · TALOS', description: 'This page does not exist.', noindex: true }];
+  return [...base, ...docRoutes, { route: '/404', title: 'Not found · TALOS', description: 'This page does not exist. Try the TALOS documentation, the New Delhi driving simulator or the contribution guide.', noindex: true }];
 }
 
 function head(r) {

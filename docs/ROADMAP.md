@@ -1,5 +1,7 @@
 # Roadmap
 
+What TALOS can do today, what is being built next, and what is further out. Ticked items are in the repository and tested; the rest are plans, and pull requests for any of them are welcome.
+
 ## ✅ v0.1 — foundations (this release)
 - Binary sensor protocol, multi-camera ingest with bandwidth budgeting and latest-wins delivery
 - Monocular ranging, multi-camera tracker, A* routing, lane paths, pure-pursuit + IDM planner, signals, pedestrian yielding, AEB

@@ -231,8 +231,8 @@ Impact, effort and risk: H / M / L. Each item gets a commit and a CHANGELOG entr
 - [x] **S7.** `vercel.json`: CSP and Permissions-Policy (M3). *Checked locally with a server that applies `vercel.json`'s headers: 15 pages, no violations; the site hydrates and the simulator boots. Enforced directly rather than report-only. Not yet seen on a real Vercel deploy, and the camera node's on-phone detector download needs a real phone to check.* *Impact M, effort M, risk M: can break the simulator or app if a host is missed; verify every app page.*
 
 ### Phase 2.2: Tests for the main flows
-- [ ] **T1.** Core security tests: rejected origin, token required, XSS payload in `kinds`, `type` override. *(Written alongside S1–S5.)*
-- [ ] **T2.** Website smoke test (`scripts/check-site.mjs`, Playwright when available, skipped cleanly otherwise): every page returns 200 with one `<h1>`, no console errors, no horizontal scroll at 390 px, internal links resolve. *Impact M, effort M, risk L*
+- [x] **T1.** Core security tests: rejected origin, token required, XSS payload in `kinds`, `type` override. *(Written alongside S1–S5.)*
+- [x] **T2.** Website check (`npm run check:site`). Static checks always run: one `<h1>`, title, description, canonical, alt text, no inline scripts, internal links. Browser checks run when Playwright is present: console errors, sideways scroll at 390 px, hydration. *It found 6 problems: 2 short descriptions (fixed here) and 4 pages with sideways scroll (fixed in D3). It goes into CI after D3.* *Impact M, effort M, risk L*
 
 ### Phase 2.3: Performance and code cleanup
 - [ ] **P1.** Website: load each page's code only when needed and load motion on demand (M7). *Impact M, effort M, risk M*
