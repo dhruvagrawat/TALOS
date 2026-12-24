@@ -11,6 +11,7 @@ Notable changes to TALOS. Newest first. Dates are UTC.
 - Core, Fleet, datalog and perception gained security regression tests (see Security).
 
 ### Changed
+- Removed 4.4 MB of videos and posters from `apps/site/public/media` that no page used (old grid-simulator clips). Every deploy shipped them.
 - `ml/` is lint-clean and formatted with ruff, and CI now enforces both. This removed an unused tensor in PPO and two unused variables in tests, and the RAG index loader now closes its file. Ruff is pinned to 0.16.x so new rules don't break CI unannounced.
 
 ### Fixed
