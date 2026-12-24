@@ -138,7 +138,7 @@ function renderSensors(list) {
   if (el.dataset.ids !== ids) {
     el.dataset.ids = ids;
     el.innerHTML = list
-      .map((s) => `<div class="sensor" data-id="${s.id}"><div class="img">${s.kinds.includes('camera') ? 'waiting for video…' : s.kinds.join(' · ')}</div><div class="meta"><b>${escapeHtml(s.name)}</b><span class="m"></span></div></div>`)
+      .map((s) => `<div class="sensor" data-id="${escapeHtml(s.id)}"><div class="img">${s.kinds.includes('camera') ? 'waiting for video…' : escapeHtml(s.kinds.join(' · '))}</div><div class="meta"><b>${escapeHtml(s.name)}</b><span class="m"></span></div></div>`)
       .join('');
   }
   for (const s of list) {
@@ -172,7 +172,7 @@ function logEvent(ev) {
 // ------------------------------------------------------------------ destination
 function setDestination(lat, lon, label) {
   if (destMarker) destMarker.remove();
-  destMarker = L.marker([lat, lon]).addTo(map).bindPopup(label ?? 'Destination');
+  destMarker = L.marker([lat, lon]).addTo(map).bindPopup(escapeHtml(label ?? 'Destination')); // place names come from OpenStreetMap, which anyone can edit
   send({ type: 'destination', lat, lon });
   follow = true;
 }
@@ -188,7 +188,7 @@ $('q').addEventListener('input', () => {
     const url = `https://nominatim.openstreetmap.org/search?format=json&limit=6&q=${encodeURIComponent(q)}&viewbox=${c.lng - 0.3},${c.lat + 0.3},${c.lng + 0.3},${c.lat - 0.3}`;
     try {
       const res = await (await fetch(url, { headers: { 'accept-language': navigator.language } })).json();
-      $('results').innerHTML = res.map((r) => `<li data-lat="${r.lat}" data-lon="${r.lon}">${escapeHtml(r.display_name)}</li>`).join('') || '<li>No results</li>';
+      $('results').innerHTML = res.map((r) => `<li data-lat="${escapeHtml(r.lat)}" data-lon="${escapeHtml(r.lon)}">${escapeHtml(r.display_name)}</li>`).join('') || '<li>No results</li>';
       $('results').classList.add('open');
     } catch {
       /* offline */
@@ -228,7 +228,7 @@ async function loadHazards() {
     hazardLayer.clearLayers();
     for (const h of hazards) {
       L.marker([h.lat, h.lon], { icon: L.divIcon({ className: 'hz', html: HZ_ICON[h.type] ?? '⚠️', iconSize: [24, 24] }) })
-        .bindPopup(`<b>${escapeHtml(h.type)}</b><br>${h.count} report(s) from ${h.vehicles} vehicle(s)<br>confidence ${Math.round(h.confidence * 100)}%`)
+        .bindPopup(`<b>${escapeHtml(h.type)}</b><br>${Number(h.count)} report(s) from ${Number(h.vehicles)} vehicle(s)<br>confidence ${Math.round(Number(h.confidence) * 100)}%`)
         .addTo(hazardLayer);
     }
   } catch {

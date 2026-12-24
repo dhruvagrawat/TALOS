@@ -223,7 +223,7 @@ Impact, effort and risk: H / M / L. Each item gets a commit and a CHANGELOG entr
 
 ### Phase 2.1: Critical bugs and security
 - [x] **S1.** Core: Origin allowlist for WebSocket upgrades and CORS, optional `TALOS_TOKEN`, and tests (C1). *Changed during the build: refusing LAN clients without a token would break the phone camera and the Android app on Wi-Fi, so Core warns at startup instead.* *Impact H, effort M, risk M: must keep the app, camera node and hosted site working.*
-- [ ] **S2.** Driver app and Core: validate sensor `kinds`, remove unescaped `innerHTML`, and escape the remaining templates (H1). *Impact H, effort L, risk L*
+- [x] **S2.** Driver app and Core: validate sensor `kinds`, remove unescaped `innerHTML`, and escape the remaining templates (H1). *Impact H, effort L, risk L*
 - [ ] **S3.** Datalog zip: bounded inflation in Node and browsers, plus a zip-bomb test (H2). *Impact H, effort M, risk L*
 - [ ] **S4.** Fleet: refuse the default token on public servers, constant-time token compare, `FLEET_TRUST_PROXY`, rate-map cleanup, `limit` clamp (H3, H4, M1). *Impact H, effort L, risk L*
 - [ ] **S5.** Core: `type` can't be overridden, coordinates and bbox validated, generic error messages (M1, L2). *Impact M, effort L, risk L*

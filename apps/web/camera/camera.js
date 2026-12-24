@@ -53,7 +53,7 @@ async function listCameras() {
     const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
     const sel = $('device');
     const keep = sel.value;
-    sel.innerHTML = '<option value="">Rear / environment camera</option>' + devs.map((d, i) => `<option value="${d.deviceId}">${d.label || `Camera ${i + 1}`}</option>`).join('');
+    sel.replaceChildren(new Option('Rear / environment camera', ''), ...devs.map((d, i) => new Option(d.label || `Camera ${i + 1}`, d.deviceId)));
     sel.value = keep;
   } catch {
     /* permissions not granted yet */

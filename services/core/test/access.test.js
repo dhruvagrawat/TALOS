@@ -69,3 +69,22 @@ test('with TALOS_TOKEN set, every control path needs the token', async () => {
     await core.close();
   }
 });
+
+test('a sensor cannot smuggle markup or junk numbers into what dashboards render', async () => {
+  const { SensorHub } = await import('../src/sensors.js');
+  const quiet = { info() {}, warn() {}, debug() {}, error() {} };
+  const hub = new SensorHub({ bandwidthKbps: 3000, log: quiet, onFrame() {}, onSample() {}, onChange() {} });
+  const ws = { readyState: 1, send() {} };
+  try {
+    const s = hub.register(ws, { id: '<img src=x onerror=alert(1)>', kinds: ['<img src=x onerror=alert(1)>', 'gnss', 'gnss'], mount: { z: '<b>', yaw: 12, evil: 1 }, priority: 'high' });
+    assert.match(s.id, /^[\w.-]+$/);
+    assert.deepEqual(s.kinds, ['gnss']);
+    assert.equal(s.mount.yaw, 12);
+    assert.equal(typeof s.mount.z, 'number');
+    assert.equal('evil' in s.mount, false);
+    assert.ok(Number.isFinite(s.priority));
+    assert.deepEqual(hub.register(ws, { kinds: 'camera' }).kinds, ['camera']);
+  } finally {
+    hub.close();
+  }
+});
