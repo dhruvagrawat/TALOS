@@ -79,3 +79,37 @@ test('fleet scores, stores and de-duplicates drive-log contributions', async () 
   assert.equal(restarted.contributions.stats().accepted, 1);
   await restarted.close();
 });
+
+test('hardening: spoofed X-Forwarded-For does not reset the rate limit; bad ?limit= is clamped', async () => {
+  const fleet = await createFleet({ port: 0, host: '127.0.0.1', token: 't', uploadsPerHour: 2, log: {} });
+  const base = `http://127.0.0.1:${fleet.port}`;
+  try {
+    const statuses = [];
+    for (let i = 0; i < 4; i++) {
+      const r = await fetch(`${base}/v1/contributions`, { method: 'POST', headers: { 'content-type': 'application/zip', 'x-forwarded-for': `10.0.0.${i}` }, body: new Uint8Array([1, 2, 3]) });
+      statuses.push(r.status);
+    }
+    assert.deepEqual(statuses, [422, 422, 429, 429], 'a new fake IP per request must not buy new uploads');
+    for (const q of ['abc', '-5', '0', '1e9']) {
+      const r = await fetch(`${base}/v1/rides?limit=${q}`);
+      assert.equal(r.status, 200, `limit=${q}`);
+    }
+    assert.equal((await fetch(`${base}/v1/reports`, { method: 'POST', headers: { authorization: 'Bearer tt' }, body: '{}' })).status, 401, 'a token that only shares a prefix is rejected');
+  } finally {
+    await fleet.close();
+  }
+});
+
+test('hardening: the default dev-token only works from this machine', async () => {
+  const os = await import('node:os');
+  const lan = Object.values(os.networkInterfaces()).flat().find((i) => i && i.family === 'IPv4' && !i.internal)?.address;
+  const fleet = await createFleet({ port: 0, host: '0.0.0.0', log: {} });
+  const report = { kind: 'hazard', type: 'pothole', at: { lat: 28.6, lon: 77.2 } };
+  const post = (host) => fetch(`http://${host}:${fleet.port}/v1/reports`, { method: 'POST', headers: { authorization: 'Bearer dev-token', 'content-type': 'application/json' }, body: JSON.stringify(report) });
+  try {
+    assert.equal((await post('127.0.0.1')).status, 201);
+    if (lan) assert.equal((await post(lan)).status, 403, `from ${lan}`);
+  } finally {
+    await fleet.close();
+  }
+});

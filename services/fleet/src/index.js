@@ -7,6 +7,8 @@ const fleet = await createFleet({
   contribToken: process.env.FLEET_CONTRIB_TOKEN || null,
   maxUploadMB: Number(process.env.FLEET_MAX_UPLOAD_MB ?? 512),
   uploadsPerHour: Number(process.env.FLEET_UPLOADS_PER_HOUR ?? 30),
+  trustProxy: process.env.FLEET_TRUST_PROXY === '1',
+  allowDevToken: process.env.FLEET_ALLOW_DEV_TOKEN === '1',
   dataDir: process.env.FLEET_DATA_DIR ?? 'data/fleet',
   log: { info: (m) => console.log(`[fleet] ${m}`) },
 });

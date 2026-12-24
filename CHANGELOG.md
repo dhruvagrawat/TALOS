@@ -5,6 +5,12 @@ Notable changes to TALOS. Newest first. Dates are UTC.
 ## Unreleased (upgrade/talos)
 
 ### Security
+- **Fleet server hardening.**
+  - The default `dev-token` is now accepted only from the same machine; `FLEET_ALLOW_DEV_TOKEN=1` lifts that on a private network.
+  - Tokens are compared in constant time.
+  - The upload rate limit can no longer be bypassed with a fake `X-Forwarded-For`; it is only trusted with `FLEET_TRUST_PROXY=1`.
+  - Stale rate-limit entries are pruned.
+  - `?limit=` is clamped to 1–500.
 - **Drive-log uploads can't be used as zip bombs.** Each zip entry is now inflated only up to the size the archive declares for it, so a small upload can't expand to gigabytes on the fleet server. This applies to Node (`zlib` `maxOutputLength`) and browsers (a streaming reader that stops early).
 - **Driver app no longer renders sensor data as HTML.** A sensor could put markup in its `kinds` list, and the driver app rendered it as HTML, so a camera on the network, or a crafted `?core=` link, could run script there. Core now keeps only known sensor kinds and numeric mount values, and the driver app escapes sensor IDs, kinds, search results and OpenStreetMap place names. The camera node builds its device list with DOM nodes.
 - **Core only accepts browsers from trusted sites.** WebSocket upgrades and API calls from a web page on another site are refused (403), so a page open in your browser can no longer engage the car through `localhost:8080`. Core's own pages, `localhost`, the official site and `TALOS_ALLOWED_ORIGINS` are allowed. Native clients are unaffected.

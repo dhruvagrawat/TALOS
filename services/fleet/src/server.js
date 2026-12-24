@@ -1,4 +1,5 @@
 import http from 'node:http';
+import crypto from 'node:crypto';
 import { Store } from './store.js';
 import { Contributions } from './contributions.js';
 
@@ -22,6 +23,8 @@ export async function createFleet({
   contribToken = null, // null: anyone may contribute (rate-limited per IP); set it to require a token
   maxUploadMB = 512,
   uploadsPerHour = 30,
+  trustProxy = false, // true behind nginx / a load balancer: take the client IP from X-Forwarded-For
+  allowDevToken = false, // accept the well-known "dev-token" from other machines too
   dataDir = null,
   log = console,
 } = {}) {
@@ -35,7 +38,10 @@ export async function createFleet({
     if (req.method === 'OPTIONS') return res.writeHead(204).end();
     try {
       if (url.pathname === '/v1/reports' && req.method === 'POST') {
-        if (token && req.headers.authorization !== `Bearer ${token}`) return send(res, 401, { error: 'unauthorized' });
+        if (token && !bearerMatches(req, token)) return send(res, 401, { error: 'unauthorized' });
+        if (token === DEV_TOKEN && !allowDevToken && !isLoopback(req.socket.remoteAddress)) {
+          return send(res, 403, { error: 'this server still uses the default token: set FLEET_TOKEN (or FLEET_ALLOW_DEV_TOKEN=1 on a private network)' });
+        }
         const report = await readJson(req);
         const problem = validate(report);
         if (problem) return send(res, 422, { error: problem });
@@ -47,12 +53,12 @@ export async function createFleet({
         return send(res, 200, { hazards: store.queryHazards({ bbox: bbox?.length === 4 && bbox.every(Number.isFinite) ? bbox : null }) });
       }
       if (url.pathname === '/v1/rides' && req.method === 'GET') {
-        const limit = Math.min(500, Number(url.searchParams.get('limit') ?? 50));
-        return send(res, 200, { rides: store.rides.slice(-limit).reverse() });
+        return send(res, 200, { rides: store.rides.slice(-listLimit(url)).reverse() });
       }
       if (url.pathname === '/v1/contributions' && req.method === 'POST') {
-        if (contribToken && req.headers.authorization !== `Bearer ${contribToken}`) return send(res, 401, { error: 'unauthorized' });
-        const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress;
+        if (contribToken && !bearerMatches(req, contribToken)) return send(res, 401, { error: 'unauthorized' });
+        // X-Forwarded-For is whatever the client says unless a proxy we trust set it
+        const ip = (trustProxy && req.headers['x-forwarded-for']?.split(',')[0].trim()) || req.socket.remoteAddress;
         if (!contributions.allow(ip)) return send(res, 429, { error: `rate limit: ${uploadsPerHour} uploads per hour` });
         const type = (req.headers['content-type'] ?? '').split(';')[0];
         if (!['application/zip', 'application/octet-stream', 'application/x-zip-compressed'].includes(type)) return send(res, 415, { error: 'send the .talos.zip as the request body with content-type application/zip' });
@@ -63,8 +69,7 @@ export async function createFleet({
         return send(res, out.status, out.body);
       }
       if (url.pathname === '/v1/contributions' && req.method === 'GET') {
-        const limit = Math.min(500, Number(url.searchParams.get('limit') ?? 50));
-        return send(res, 200, { contributions: contributions.list.slice(-limit).reverse() });
+        return send(res, 200, { contributions: contributions.list.slice(-listLimit(url)).reverse() });
       }
       if (url.pathname === '/v1/contributions/stats') return send(res, 200, contributions.stats());
       if (url.pathname.startsWith('/v1/contributions/') && req.method === 'GET') {
@@ -82,8 +87,28 @@ export async function createFleet({
 
   await new Promise((r) => server.listen(port, host, r));
   const actual = server.address().port;
+  if (token === DEV_TOKEN && !allowDevToken) log.info?.('using the default token "dev-token": only clients on this machine may post reports. Set FLEET_TOKEN for a real deployment.');
   log.info?.(`TALOS Fleet listening on http://localhost:${actual}${dataDir ? ` (data: ${dataDir})` : ' (in-memory)'}`);
   return { port: actual, store, contributions, close: () => new Promise((r) => server.close(r)) };
+}
+
+const DEV_TOKEN = 'dev-token';
+
+function bearerMatches(req, secret) {
+  const auth = req.headers.authorization ?? '';
+  const given = Buffer.from(auth.startsWith('Bearer ') ? auth.slice(7) : '');
+  const want = Buffer.from(secret);
+  return given.length === want.length && crypto.timingSafeEqual(given, want);
+}
+
+function isLoopback(addr = '') {
+  return addr === '::1' || addr.startsWith('127.') || addr.startsWith('::ffff:127.');
+}
+
+/** ?limit= as a whole number from 1 to 500; anything else means the default 50 */
+function listLimit(url) {
+  const n = Math.floor(Number(url.searchParams.get('limit') ?? 50));
+  return Number.isFinite(n) && n >= 1 ? Math.min(500, n) : 50;
 }
 
 function validate(r) {
