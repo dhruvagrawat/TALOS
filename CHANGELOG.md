@@ -7,6 +7,8 @@ Notable changes to TALOS. Newest first. Dates are UTC.
 ### Documentation
 - `docs/SAFETY.md` has a "Who can control the car" section. `docs/DEPLOYMENT.md` has an "Access control" section with a table of where the token goes for each client, the Fleet settings, and the site's security headers. Tutorials 2–4 cover the new failure messages.
 
+- The README's website GIF shows the new design.
+
 ### Tests
 - CI runs `check:site` (static checks in the Node job, plus a browser job at 1440 and 390 px).
 - **`npm run check:site`** checks the built website.

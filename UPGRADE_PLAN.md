@@ -254,7 +254,7 @@ Impact, effort and risk: H / M / L. Each item gets a commit and a CHANGELOG entr
 
 ### Phase 2.6: README and docs
 - [x] **R1.** Document the new security settings (`TALOS_TOKEN`, `TALOS_ALLOWED_ORIGINS`, `FLEET_TRUST_PROXY`, `FLEET_ALLOW_DEV_TOKEN`) in `.env.example`, `docs/SAFETY.md`, `docs/DEPLOYMENT.md` and tutorials 2–4. *Impact H, effort L, risk L* *Done. The troubleshooting rows quote the real messages; the app and camera node don't say "token required" themselves, so the docs point to `/api/health`.*
-- [ ] **R2.** `CHANGELOG.md` kept for every task; README screenshots refreshed after the redesign. *Impact M, effort L, risk L*
+- [x] **R2.** `CHANGELOG.md` kept for every task; README screenshots refreshed after the redesign. *Impact M, effort L, risk L* *`docs/media/website.gif` re-recorded from the new build (5.5 → 5.0 MB). The README benchmark table is left as it is: it is a real earlier run on another VM and still supports "1–3 µs".*
 
 ### Phase 3: Final checks
 - [ ] Full run: `npm test`, Core on both engines, `cargo test` and clippy, `pytest`, ruff, both type checks, app tests, `check:docs`, `build:web`, `npm audit` (root and app), screenshots at 1440 and 390 px. Compare with section 1.
