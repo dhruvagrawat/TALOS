@@ -270,7 +270,22 @@ function head(r) {
 /* ------------------------------------------------------------------ main */
 async function main() {
   const template = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
-  const { render } = await import(pathToFileURL(path.join(siteRoot, 'dist-ssr/entry-server.js')).href);
+  // Preload each page's own chunk (and the chunks it imports) so it downloads alongside the entry, not after it.
+  const manifest = JSON.parse(fs.readFileSync(path.join(dist, '.vite/manifest.json'), 'utf8'));
+  const PAGE_SOURCE = { home: 'src/pages/Home.tsx', contribute: 'src/pages/Contribute.tsx', docs: 'src/pages/Docs.tsx', product: 'src/pages/Product.tsx' };
+  const preloads = (key) => {
+    const files = new Set();
+    const visit = (id) => {
+      const chunk = manifest[id];
+      if (!chunk || files.has(chunk.file)) return;
+      files.add(chunk.file);
+      for (const dep of chunk.imports ?? []) visit(dep);
+    };
+    visit(PAGE_SOURCE[key]);
+    return [...files].filter((f) => !template.includes(`/${f}"`)).map((f) => `<link rel="modulepreload" crossorigin href="/${f}" />`).join('');
+  };
+  fs.rmSync(path.join(dist, '.vite'), { recursive: true, force: true }); // build metadata, not for the deployed site
+  const { render, moduleFor } = await import(pathToFileURL(path.join(siteRoot, 'dist-ssr/entry-server.js')).href);
   const stats = worldStats();
 
   const missing = DOCS.filter((d) => !fs.existsSync(path.join(repoRoot, d.file)));
@@ -285,7 +300,7 @@ async function main() {
     // the client gets the same data minus the doc HTML, which it reads back from the DOM
     const clientData = { ...data, doc: r.doc ? { ...r.doc, html: '' } : undefined };
     const page = template
-      .replace('<!--app-head-->', head(r))
+      .replace('<!--app-head-->', head(r) + preloads(moduleFor(data)))
       .replace('<!--app-html-->', html)
       .replace('<!--app-data-->', `<script type="application/json" id="talos-data">${JSON.stringify(clientData).replace(/</g, '\\u003c')}</script>`);
     const out = r.route === '/404' ? path.join(dist, '404.html') : path.join(dist, r.route, 'index.html');

@@ -235,7 +235,7 @@ Impact, effort and risk: H / M / L. Each item gets a commit and a CHANGELOG entr
 - [x] **T2.** Website check (`npm run check:site`). Static checks always run: one `<h1>`, title, description, canonical, alt text, no inline scripts, internal links. Browser checks run when Playwright is present: console errors, sideways scroll at 390 px, hydration. *It found 6 problems: 2 short descriptions (fixed here) and 4 pages with sideways scroll (fixed in D3). It goes into CI after D3.* *Impact M, effort M, risk L*
 
 ### Phase 2.3: Performance and code cleanup
-- [ ] **P1.** Website: load each page's code only when needed and load motion on demand (M7). *Impact M, effort M, risk M*
+- [x] **P1.** Website: per-page chunks with `modulepreload` (M7). *Measured JS per page (gzip): 145 kB → home 137, docs 127, contribute 133, simulator 135. Most of the rest is `motion`, shared by every page; it is removed in D1/A1.* *Impact M, effort M, risk M*
 - [x] **P2.** Remove the unused media from `apps/site/public/media` (M8). *They were 4.4 MB, not 7. `delhi.mp4` is already the Delhi capture from Dec 20, so it wasn't re-encoded.* *Impact M, effort L, risk L*
 - [x] **P3.** `ruff --fix` and `ruff format` in `ml/`, fix the rest by hand, add ruff to CI (L1). *Impact L, effort L, risk L*
 - [ ] **P4.** Remove comments that restate the code, unused helpers and vague names in the files touched above. *Impact L, effort L, risk L*
