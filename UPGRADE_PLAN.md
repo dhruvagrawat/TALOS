@@ -4,7 +4,7 @@ Working file for the upgrade. A new session should read this first and resume at
 
 - **Status:** Phase 2 in progress (approved 2026-12-24: full plan, new design direction, branch `upgrade/talos`).
 - **Branch for the work:** `upgrade/talos`
-- **Started from:** `66a8f45` on `claude/autonomous-vehicle-monorepo-42csvz`, clean working tree
+- **Started from:** commit `66a8f45`, clean working tree
 
 ---
 
