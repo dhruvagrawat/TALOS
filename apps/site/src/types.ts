@@ -7,6 +7,8 @@ export type WorldStats = {
   metroLines: number;
   metroStations: number;
   trees: number;
+  /** Routable road network by OSM class, from the compiled graph (null without a compiled world). */
+  network?: { totalKm: number; byClass: { cls: string; km: number }[] } | null;
 };
 
 export type DocNavItem = { slug: string; title: string; group: string };

@@ -8,6 +8,7 @@
 // Docs are rendered from the repository's markdown (docs/*.md, CONTRIBUTING.md) so the
 // website and GitHub always show the same text.
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Marked } from 'marked';
@@ -173,7 +174,26 @@ function worldStats() {
     metroLines: metro.size || fallback.metroLines,
     metroStations: s.metroStations ?? fallback.metroStations,
     trees: s.trees ?? fallback.trees,
+    network: roadNetwork(),
   };
+}
+
+/** Kilometres of the routable network by road class, summed from the compiled graph's edges.
+ *  Link roads count with their class; living streets with residential. Null without a compiled world. */
+function roadNetwork() {
+  const file = path.join(repoRoot, 'apps/web/sim/worlds/delhi/graph.json.gz');
+  if (!fs.existsSync(file)) return null;
+  const g = JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8'));
+  const dmPerKm = g.unit?.len === 'dm' ? 10_000 : 1000;
+  const group = (c) => (c === 'living_street' ? 'residential' : c === 'road' ? 'unclassified' : c.replace(/_link$/, ''));
+  const km = new Map();
+  g.edges.cls.forEach((c, i) => {
+    const k = group(g.classes[c]);
+    km.set(k, (km.get(k) ?? 0) + g.edges.len[i] / dmPerKm);
+  });
+  const ORDER = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'service'];
+  const byClass = ORDER.filter((k) => km.has(k)).map((k) => ({ cls: k, km: Math.round(km.get(k)) }));
+  return { totalKm: byClass.reduce((a, r) => a + r.km, 0), byClass };
 }
 
 /* ------------------------------------------------------------------ routes + SEO */

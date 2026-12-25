@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-25",
+  "machine": "Intel(R) Xeon(R) Processor @ 2.80GHz · 4 threads · linux x64",
+  "node": "v22.23.5",
+  "passes": 7,
+  "unit": "µs per control cycle",
+  "budgetUs": 50000,
+  "scenes": [
+    {
+      "name": "typical (3 objects, 3 cameras)",
+      "detections": 8,
+      "js": {
+        "mean": 5.81,
+        "p99": 34.59
+      },
+      "wasm": {
+        "mean": 6.89,
+        "p99": 34.52
+      },
+      "native": {
+        "mean": 1.75,
+        "p99": 3.51
+      }
+    },
+    {
+      "name": "dense (~30 objects, 3 cameras)",
+      "detections": 21,
+      "js": {
+        "mean": 15.26,
+        "p99": 67.27
+      },
+      "wasm": {
+        "mean": 17.01,
+        "p99": 64.86
+      },
+      "native": {
+        "mean": 4.35,
+        "p99": 17.37
+      }
+    }
+  ]
+}
