@@ -257,9 +257,30 @@ Impact, effort and risk: H / M / L. Each item gets a commit and a CHANGELOG entr
 - [x] **R2.** `CHANGELOG.md` kept for every task; README screenshots refreshed after the redesign. *Impact M, effort L, risk L* *`docs/media/website.gif` re-recorded from the new build (5.5 → 5.0 MB). The README benchmark table is left as it is: it is a real earlier run on another VM and still supports "1–3 µs".*
 
 ### Phase 3: Final checks
-- [ ] Full run: `npm test`, Core on both engines, `cargo test` and clippy, `pytest`, ruff, both type checks, app tests, `check:docs`, `build:web`, `npm audit` (root and app), screenshots at 1440 and 390 px. Compare with section 1.
+- [x] Full run: `npm test`, Core on both engines, `cargo test` and clippy, `pytest`, ruff, both type checks, app tests, `check:docs`, `build:web`, `npm audit` (root and app), screenshots at 1440 and 390 px. Compare with section 1.
+
+#### Results (2026-12-25, branch `upgrade/talos`)
+
+| Check | Before | After |
+|---|---|---|
+| `npm test` | 46 / 46 | **57 / 57** (15 s) |
+| Core tests on the JS brain | 5 / 5 | **10 / 10** |
+| `cargo fmt --check`, clippy `-D warnings`, `cargo test --release` | clean, 12 pass | clean, 12 pass |
+| `pytest` | 19 | **23** |
+| ruff check / format | 29 errors / 20 files | **clean / clean** (and enforced in CI) |
+| Website and app `tsc` | clean | clean |
+| App tests, Android bundle (`expo export`) | 7 / 7, OK | 7 / 7, OK (787 modules) |
+| `check:docs` | 38 files | 40 files, all resolve |
+| `check:site` (new) | did not exist; 4 pages scrolled sideways | **40 pages pass**, static and in a browser at 1440 and 390 px |
+| Content-Security-Policy | none | strict on the website, scoped under `/apps/`; no violations on any page or app |
+| `build:web` | 78.5 MB | 73.4 MB |
+| JS per website page (gzip) | 145 kB | **88–95 kB** |
+| Reduced motion on `/` | 13 animations running | **0**, and no video autoplay |
+| `npm audit` root / app | 0 / 3 moderate | 0 / 3 moderate (unchanged: the fix is a breaking Expo downgrade) |
 
 ---
 
 ## Log
 - 2026-12-24: Phase 1 complete. Waiting for approval of the top 10 and the design direction.
+- 2026-12-24: Approved: the full plan, the instrument-cluster design, work on `upgrade/talos`.
+- 2026-12-25: Phases 2 and 3 complete. Nothing pushed yet.
