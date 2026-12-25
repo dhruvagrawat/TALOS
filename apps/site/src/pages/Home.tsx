@@ -1,331 +1,258 @@
-import { ArrowRight, ArrowUpRight, Camera, Cpu, ShieldCheck, Map as MapIcon, Smartphone, Database, BrainCircuit, TrafficCone, Satellite, Gauge, Upload, Compass, Laptop, Layers, Zap } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Smartphone } from 'lucide-react';
 import { Page } from '../components/layout';
 import { Pipeline } from '../components/pipeline';
+import { BarTable } from '../components/charts';
 import { GithubIcon } from '../components/icons';
-import { Accordion, Badge, Button, Clip, CodeBlock, Frame, Marquee, NumberTicker, Reveal, SectionHeading, SpotlightCard } from '../components/ui/primitives';
+import { Accordion, Badge, Button, Clip, CodeBlock, Frame, Panel, Readout, SectionHeading } from '../components/ui/primitives';
 import { LINKS, SITE } from '../lib/site';
+import bench from '../data/brain-bench.json';
 import type { WorldStats } from '../types';
+
+const n = (v: number) => v.toLocaleString('en');
 
 export function Home({ stats }: { stats: WorldStats }) {
   return (
     <Page path="/">
-      <Hero stats={stats} />
-      <Strip stats={stats} />
-      <HowItDrives />
-      <Features />
+      <Hero />
+      <Readouts stats={stats} />
+      <Loop />
       <Delhi stats={stats} />
+      <Path />
       <DataSection />
       <AiSection />
       <MobileSection />
       <QuickStart />
       <Faq />
-      <Cta />
+      <Closing />
     </Page>
   );
 }
 
-function Hero({ stats }: { stats: WorldStats }) {
+/* ------------------------------------------------------------------ hero: text left, the real capture right */
+function Hero() {
   return (
-    <section className="relative overflow-hidden pt-32 sm:pt-40">
-      <div aria-hidden className="bg-grid mask-radial pointer-events-none absolute inset-0 opacity-70" />
-      <div aria-hidden className="pointer-events-none absolute left-1/2 top-[-260px] h-[620px] w-[1100px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(46,230,214,0.16),transparent)]" />
-      <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
-        <Reveal className="flex justify-center">
-          <a href={LINKS.drive} className="group inline-flex items-center gap-2 rounded-full border border-line-2 bg-white/[0.03] py-1 pl-1 pr-3 text-[12.5px] text-fg-2 transition hover:border-white/25">
-            <Badge tone="accent" dot>
-              NEW
-            </Badge>
-            New Delhi, to scale, from OpenStreetMap
-            <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-          </a>
-        </Reveal>
-        <Reveal delay={0.05}>
-          <h1 className="mx-auto mt-7 max-w-4xl text-balance text-center font-display text-[2.7rem] font-bold leading-[1.02] tracking-[-0.035em] text-white sm:text-6xl lg:text-[4.6rem]">
-            Self-driving from the cameras <span className="bg-gradient-to-r from-accent via-[#7fe9ff] to-accent-2 bg-clip-text text-transparent">you already have.</span>
-          </h1>
-        </Reveal>
-        <Reveal delay={0.12}>
-          <p className="mx-auto mt-6 max-w-2xl text-pretty text-center text-[17px] leading-relaxed text-fg-2 sm:text-lg">
-            TALOS is an open autonomy stack built around ordinary cameras: phones, dashcams, GoPros. A Rust driving brain, a safety supervisor that always lets the human win, a driver app, a fleet server, and a simulator of real Delhi streets that runs in your browser.
+    <section className="mx-auto max-w-7xl px-5 pt-28 sm:px-8 sm:pt-36">
+      <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
+        <div>
+          <Badge tone="engaged" dot>
+            Open source · MIT
+          </Badge>
+          <h1 className="mt-6 text-balance font-display text-[2.4rem] font-bold leading-[1.04] tracking-[-0.03em] text-white sm:text-[3.4rem]">Self-driving from the cameras you already have.</h1>
+          <p className="mt-5 max-w-xl text-pretty text-[16.5px] leading-relaxed text-fg-2">
+            TALOS is an autonomy stack built around ordinary cameras: phones, dashcams, webcams. It has a Rust driving brain, a safety supervisor that always lets the driver take over, an Android app, and a simulator of real New Delhi streets that runs in your browser.
           </p>
-        </Reveal>
-        <Reveal delay={0.18} className="mt-9 flex flex-wrap items-center justify-center gap-3">
-          <Button href={LINKS.drive} size="lg">
-            Drive New Delhi <ArrowRight className="size-4" />
-          </Button>
-          <Button href="/docs/" variant="secondary" size="lg">
-            Read the docs
-          </Button>
-          <Button href={SITE.repo} variant="ghost" size="lg" external>
-            <GithubIcon className="size-4" /> GitHub
-          </Button>
-        </Reveal>
-        <Reveal delay={0.25} y={40} className="relative mx-auto mt-16 max-w-6xl">
-          <Frame url="talos.dhruvagrawat.com/apps/web/sim/delhi.html">
-            <div className="relative">
-              <Clip name="delhi" alt="TALOS driving itself through New Delhi in the simulator, with vehicle telemetry on the left and autonomy data on the right" />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink/70 to-transparent" />
-            </div>
-          </Frame>
-          <FloatChip className="-left-4 top-24 hidden lg:flex" label="Planner" value="Stop · signal" tone="signal" />
-          <FloatChip className="-right-6 top-44 hidden lg:flex" label="Brain tick" value="0.2 ms · WASM" tone="accent" />
-          <FloatChip className="-left-8 bottom-16 hidden lg:flex" label="Roads loaded" value={`${stats.roadsKm.toLocaleString()} km`} tone="go" />
-        </Reveal>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Button href={LINKS.drive} size="lg">
+              Drive New Delhi <ArrowRight className="size-4" />
+            </Button>
+            <Button href="/docs/tutorial-01-drive-delhi/" variant="secondary" size="lg">
+              Start the tutorials
+            </Button>
+            <Button href={SITE.repo} variant="ghost" size="lg" external>
+              <GithubIcon className="size-4" /> Source
+            </Button>
+          </div>
+          <p className="mt-6 text-[13px] text-mute">Research software, not certified for public roads.</p>
+        </div>
+        <Frame url="talos.dhruvagrawat.com/apps/web/sim/delhi.html">
+          <Clip name="delhi" alt="TALOS driving itself through New Delhi in the simulator, with vehicle telemetry on the left and autonomy data on the right" />
+        </Frame>
       </div>
     </section>
   );
 }
 
-function FloatChip({ label, value, tone, className }: { label: string; value: string; tone: 'accent' | 'signal' | 'go'; className?: string }) {
-  const color = { accent: 'bg-accent', signal: 'bg-signal', go: 'bg-go' }[tone];
-  return (
-    <div className={`absolute z-10 items-center gap-3 rounded-xl border border-line-2 bg-ink-2/90 px-3.5 py-2.5 shadow-2xl backdrop-blur ${className}`}>
-      <span className={`size-2 animate-pulse-dot rounded-full ${color}`} />
-      <div>
-        <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-mute">{label}</div>
-        <div className="font-mono text-[13px] text-white">{value}</div>
-      </div>
-    </div>
-  );
-}
-
-function Strip({ stats }: { stats: WorldStats }) {
+/* ------------------------------------------------------------------ real numbers from the compiled world */
+function Readouts({ stats }: { stats: WorldStats }) {
   const items = [
-    { v: stats.roadsKm, label: 'km of real Delhi roads', suffix: '' },
-    { v: stats.signals, label: 'traffic signals', suffix: '' },
-    { v: stats.lamps, label: 'street lamps', suffix: '' },
-    { v: stats.buildings, label: 'buildings', suffix: '' },
-    { v: 3, label: 'µs per native brain cycle', suffix: '', prefix: '1–' },
+    { value: n(stats.roadsKm), unit: 'km', label: 'Delhi roads' },
+    { value: n(stats.signals), label: 'Traffic signals' },
+    { value: n(stats.buildings), label: 'Buildings' },
+    { value: n(stats.metroStations), label: 'Metro stations' },
   ];
   return (
-    <section className="relative mx-auto mt-24 max-w-7xl px-5 sm:px-8">
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-3 lg:grid-cols-5">
+    <section aria-label="The simulated city in numbers" className="mx-auto mt-20 max-w-7xl px-5 sm:px-8">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-8 border-y border-line py-8 lg:grid-cols-4">
         {items.map((it) => (
-          <div key={it.label} className="bg-ink px-6 py-7">
-            <div className="font-display text-3xl font-semibold text-white sm:text-[2.1rem]">
-              <NumberTicker value={it.v} prefix={it.prefix} suffix={it.suffix} />
-            </div>
-            <div className="mt-1.5 text-[13px] text-mute">{it.label}</div>
-          </div>
+          <Readout key={it.label} value={it.value} unit={it.unit} label={it.label} />
         ))}
       </div>
+      <p className="mt-3 text-[12px] text-mute">Counted from OpenStreetMap when the world is compiled; the simulator streams it in 512 m tiles.</p>
     </section>
   );
 }
 
-function HowItDrives() {
-  const cols = [
-    { t: 'Sees with cameras', d: 'Each camera declares where it is mounted and its field of view. Detections become ranged 3D objects through the real camera geometry: no lidar, no HD map.' },
-    { t: 'Thinks in Rust', d: 'Tracking, planning and the safety state machine compile to native code for TALOS Core and to WebAssembly for the browser. Same code, same decisions.' },
-    { t: 'Yields to people', d: 'Any pedal or steering input disengages instantly. A missing camera, a late frame or a fault triggers a controlled stop, not a guess.' },
+/* ------------------------------------------------------------------ the driving loop + measured cycle time */
+function Loop() {
+  const typical = bench.scenes[0];
+  const dense = bench.scenes[1];
+  const rows = (s: typeof typical) => [
+    { label: 'Rust, native', value: s.native.mean ?? 0, display: `${s.native.mean} µs`, detail: `p99 ${s.native.p99} µs` },
+    { label: 'Rust → WebAssembly', value: s.wasm.mean ?? 0, display: `${s.wasm.mean} µs`, detail: `p99 ${s.wasm.p99} µs` },
+    { label: 'JavaScript', value: s.js.mean ?? 0, display: `${s.js.mean} µs`, detail: `p99 ${s.js.p99} µs` },
   ];
   return (
-    <section className="relative mx-auto mt-36 max-w-7xl px-5 sm:px-8" id="how">
-      <SectionHeading eyebrow="The driving loop" title="From pixels to a steering angle, twenty times a second.">
-        Every cycle runs the same pipeline in the simulator, on a laptop server and on the road. Only the cameras change.
+    <section id="how" className="mx-auto mt-28 max-w-7xl px-5 sm:px-8">
+      <SectionHeading eyebrow="The driving loop" title="Cameras in, steering out, twenty times a second.">
+        The same loop runs in the simulator, on a laptop server and in a car. Only the cameras change.
       </SectionHeading>
-      <Reveal className="mt-14 rounded-3xl border border-line bg-ink-2/50 p-4 sm:p-8">
+      <Panel className="mt-10 p-5 sm:p-8">
         <Pipeline />
-      </Reveal>
-      <div className="mt-6 grid gap-4 md:grid-cols-3">
-        {cols.map((c, i) => (
-          <Reveal key={c.t} delay={i * 0.06}>
-            <div className="h-full rounded-2xl border border-line p-6">
-              <div className="font-mono text-[11px] text-accent">0{i + 1}</div>
-              <h3 className="mt-3 text-lg font-semibold text-white">{c.t}</h3>
-              <p className="mt-2 text-[14.5px] leading-relaxed text-fg-2">{c.d}</p>
-            </div>
-          </Reveal>
-        ))}
+      </Panel>
+      <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+        <div>
+          <h3 className="text-[19px] font-semibold text-white">How long one cycle takes</h3>
+          <p className="mt-3 text-[14.5px] leading-relaxed text-fg-2">
+            Tracking, planning and the safety checks for one cycle, on a recorded drive. The budget at 20 Hz is 50,000 µs, so even the dense scene in JavaScript leaves more than 99.9% of it for the detector.
+          </p>
+          <p className="mt-3 text-[14.5px] leading-relaxed text-fg-2">
+            Run it yourself with <code className="rounded-[4px] bg-ink-3 px-1.5 py-0.5 font-mono text-[12.5px] text-fg">npm run bench:brain</code>.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
+          <BarTable caption={`Typical scene · ${typical.detections} detections per cycle`} unit="mean µs per cycle" rows={rows(typical)} source={`Hover a bar for the 99th percentile.`} />
+          <BarTable caption={`Dense scene · ${dense.detections} detections per cycle`} unit="mean µs per cycle" rows={rows(dense)} source={`Measured ${bench.date} on ${bench.machine}, Node ${bench.node}, median of ${bench.passes} passes.`} />
+        </div>
       </div>
     </section>
   );
 }
 
-function Features() {
-  return (
-    <section className="relative mx-auto mt-36 max-w-7xl px-5 sm:px-8">
-      <SectionHeading eyebrow="What's inside" title="One repository. Every piece of a self-driving car you can actually run.">
-        Hardware-agnostic by design: bring a phone, a dashcam or a capture card, and a drive-by-wire interface when you're ready for a closed course.
-      </SectionHeading>
-      <div className="mt-14 grid auto-rows-[minmax(220px,auto)] gap-4 md:grid-cols-6">
-        <SpotlightCard className="md:col-span-4 md:row-span-2">
-          <div className="flex h-full flex-col">
-            <div className="p-7">
-              <FeatureTitle icon={<MapIcon className="size-4" />} title="A to-scale New Delhi" />
-              <p className="mt-3 max-w-lg text-[14.5px] leading-relaxed text-fg-2">Flyovers on piers, underpasses, Metro viaducts and stations, every mapped signal and street lamp. Left-hand traffic with autos, bikes and DTC buses. The car is a real vehicle model with tyres, a gearbox, ABS and traction control.</p>
-            </div>
-            <div className="mt-auto overflow-hidden border-t border-line">
-              <Clip name="delhi-heli" alt="Aerial chase view of TALOS driving through South Delhi, rebuilt from OpenStreetMap" />
-            </div>
-          </div>
-        </SpotlightCard>
-        <SpotlightCard className="md:col-span-2">
-          <div className="p-7">
-            <FeatureTitle icon={<Cpu className="size-4" />} title="Rust brain" />
-            <p className="mt-3 text-[14.5px] leading-relaxed text-fg-2">1–3 µs per decision natively; about 0.2 ms in the browser through WebAssembly, including the simulated detector.</p>
-            <div className="mt-5 space-y-2 font-mono text-[11.5px]">
-              <Bar label="native" pct={4} value="2 µs" />
-              <Bar label="wasm" pct={22} value="0.2 ms" />
-              <Bar label="budget" pct={100} value="50 ms" dim />
-            </div>
-          </div>
-        </SpotlightCard>
-        <SpotlightCard className="md:col-span-2" glow="rgba(255,176,32,0.12)">
-          <div className="p-7">
-            <FeatureTitle icon={<ShieldCheck className="size-4" />} title="Safety supervisor" tone="signal" />
-            <p className="mt-3 text-[14.5px] leading-relaxed text-fg-2">Deterministic state machine: ENGAGED → DEGRADED → minimum-risk stop. Rate limits on every command; the human always overrides.</p>
-            <div className="mt-5 flex flex-wrap gap-1.5">
-              {['ENGAGED', 'DEGRADED', 'MRM', 'FAULT'].map((s, i) => (
-                <Badge key={s} tone={(['go', 'signal', 'stop', 'stop'] as const)[i]}>
-                  {s}
-                </Badge>
-              ))}
-            </div>
-          </div>
-        </SpotlightCard>
-        <SpotlightCard className="md:col-span-2">
-          <div className="p-7">
-            <FeatureTitle icon={<Camera className="size-4" />} title="Any camera" />
-            <p className="mt-3 text-[14.5px] leading-relaxed text-fg-2">Phones and laptops become camera nodes from a browser tab. IP cams, USB and HDMI capture join over the same WebSocket protocol.</p>
-          </div>
-        </SpotlightCard>
-        <SpotlightCard className="md:col-span-2">
-          <div className="p-7">
-            <FeatureTitle icon={<Database className="size-4" />} title="Open driving data" />
-            <p className="mt-3 text-[14.5px] leading-relaxed text-fg-2">The TALOS Drive Log format: GPS, IMU, vehicle state and frames in one zip, scored for quality, calibrated, privacy-trimmed.</p>
-          </div>
-        </SpotlightCard>
-        <SpotlightCard className="md:col-span-2">
-          <div className="p-7">
-            <FeatureTitle icon={<BrainCircuit className="size-4" />} title="Train on a laptop" />
-            <p className="mt-3 text-[14.5px] leading-relaxed text-fg-2">Imitation learning, DAgger and PPO against the simulator, detector fine-tuning, ONNX export and a local RAG assistant, all on CPU.</p>
-          </div>
-        </SpotlightCard>
-      </div>
-      <Marquee className="mt-10" duration={45}>
-        {['WebSocket camera protocol', 'Monocular ranging', 'Multi-camera tracking', 'Signal-aware planning', 'Pedestrian yield', 'AEB', 'OSM routing', 'Lane-level paths', 'Fleet hazard map', 'Drive-log metrics', 'Mount calibration', 'ONNX export', 'Ollama RAG', 'Expo driver app'].map((t) => (
-          <span key={t} className="whitespace-nowrap rounded-full border border-line px-4 py-2 font-mono text-[12px] text-fg-2">
-            {t}
-          </span>
-        ))}
-      </Marquee>
-    </section>
-  );
-}
-
-function FeatureTitle({ icon, title, tone = 'accent' }: { icon: React.ReactNode; title: string; tone?: 'accent' | 'signal' }) {
-  return (
-    <div className="flex items-center gap-2.5">
-      <span className={`grid size-8 place-items-center rounded-lg border ${tone === 'accent' ? 'border-accent/25 bg-accent/10 text-accent' : 'border-signal/25 bg-signal/10 text-signal'}`}>{icon}</span>
-      <h3 className="text-[17px] font-semibold text-white">{title}</h3>
-    </div>
-  );
-}
-
-function Bar({ label, pct, value, dim }: { label: string; pct: number; value: string; dim?: boolean }) {
-  return (
-    <div className="flex items-center gap-2">
-      <span className="w-12 text-mute">{label}</span>
-      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
-        <span className={`block h-full rounded-full ${dim ? 'bg-white/15' : 'bg-accent'}`} style={{ width: `${pct}%` }} />
-      </span>
-      <span className="w-14 text-right text-fg-2">{value}</span>
-    </div>
-  );
-}
+/* ------------------------------------------------------------------ the simulator */
+const CLASS_LABEL: Record<string, string> = {
+  motorway: 'Motorway',
+  trunk: 'Trunk (NH)',
+  primary: 'Primary',
+  secondary: 'Secondary',
+  tertiary: 'Tertiary',
+  unclassified: 'Unclassified',
+  residential: 'Residential',
+  service: 'Service',
+};
 
 function Delhi({ stats }: { stats: WorldStats }) {
-  const facts = [
-    { icon: <TrafficCone className="size-4" />, k: `${stats.signals.toLocaleString()} signals`, d: 'Clustered into junction controllers with two-phase plans, near- and far-side heads.' },
-    { icon: <Layers className="size-4" />, k: `${stats.flyoverWays.toLocaleString()} flyover segments`, d: 'Decks at real heights with ramps, parapets and piers; the car knows which level it is on.' },
-    { icon: <Satellite className="size-4" />, k: `${stats.metroLines} Metro lines`, d: 'Elevated viaducts, underground sections and stations from OpenStreetMap relations.' },
-    { icon: <Zap className="size-4" />, k: `${stats.lamps.toLocaleString()} street lamps`, d: 'Mapped lamps plus poles every 30–35 m on lit roads; light pools at night.' },
-  ];
+  const net = stats.network;
   return (
-    <section className="relative mt-36 overflow-hidden border-y border-line bg-ink-2/40 py-24">
-      <div aria-hidden className="bg-dots pointer-events-none absolute inset-0 opacity-50 mask-fade-y" />
-      <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-[1fr_1.15fr]">
-        <div>
-          <SectionHeading eyebrow="Simulator" title="Drive the real New Delhi. Or let TALOS drive it.">
-            Built from OpenStreetMap data, to scale, streamed in 512 m tiles around the car. Pick India Gate, AIIMS or the airport and watch the autopilot route there, stop for signals and yield to people crossing.
-          </SectionHeading>
-          <div className="mt-9 grid gap-3 sm:grid-cols-2">
-            {facts.map((f) => (
-              <div key={f.k} className="rounded-2xl border border-line bg-ink/60 p-4">
-                <div className="flex items-center gap-2 text-accent">
-                  {f.icon}
-                  <span className="text-[14px] font-semibold text-white">{f.k}</span>
+    <section className="mt-28 border-y border-line bg-ink-2 py-20">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <div className="min-w-0">
+            <Frame url="delhi.html · Outer Circle, Connaught Place">
+              <Clip name="delhi-panels" alt="The Delhi simulator with vehicle telemetry: speed, speed limit, rpm, gear, pedals, steering and the friction circle on the left; planner, next signal, camera feeds and tracked objects on the right" />
+            </Frame>
+            <dl className="mt-8 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
+              {[
+                [`${n(stats.flyoverWays)} flyover segments`, 'Decks at their real heights, with ramps and piers. The car knows which level it is on.'],
+                [`${stats.metroLines} Metro lines`, 'Elevated viaducts, underground sections and stations, from OpenStreetMap relations.'],
+                ['Left-hand traffic', 'Autos, bikes and DTC buses drive on the left and stop for signals.'],
+                ['A real vehicle model', 'Tyres, a gearbox, ABS and traction control. The autopilot only sees what its four virtual cameras see.'],
+              ].map(([k, v]) => (
+                <div key={k} className="border-l-2 border-line-2 pl-4">
+                  <dt className="text-[14.5px] font-semibold text-white">{k}</dt>
+                  <dd className="mt-1 text-[13.5px] leading-relaxed text-fg-2">{v}</dd>
                 </div>
-                <p className="mt-1.5 text-[13px] leading-relaxed text-mute">{f.d}</p>
-              </div>
-            ))}
+              ))}
+            </dl>
           </div>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <Button href={LINKS.drive}>
-              Start driving <ArrowUpRight className="size-4" />
-            </Button>
-            <Button href="/simulator/" variant="secondary">
-              How the simulator works
-            </Button>
+          <div className="min-w-0">
+            <SectionHeading eyebrow="Simulator" title="Drive the real New Delhi, or let TALOS drive it.">
+              Pick India Gate, AIIMS or the airport. The autopilot routes there, stops at signals and yields to people crossing.
+            </SectionHeading>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button href={LINKS.drive}>
+                Start driving <ArrowUpRight className="size-4" />
+              </Button>
+              <Button href="/simulator/" variant="secondary">
+                How the simulator works
+              </Button>
+            </div>
+            <BarTable
+              className="mt-12"
+              caption="What the car can route on, by road class"
+              unit="km"
+              rows={(net?.byClass ?? []).map((r) => ({ label: CLASS_LABEL[r.cls] ?? r.cls, value: r.km, display: n(r.km), detail: `${((r.km / (net?.totalKm || 1)) * 100).toFixed(1)}% of the routable network` }))}
+              empty="Compile the Delhi world (npm run osm:fetch, then npm run osm:compile) to see the road network."
+              source={net ? `${n(net.totalKm)} km in the connected road graph, summed from its edges at build time. Link roads count with their class. The ${n(stats.roadsKm)} km total above also counts isolated pieces, such as car parks, that the router drops.` : 'From the compiled road graph.'}
+            />
           </div>
         </div>
-        <Reveal y={30}>
-          <Frame url="delhi.html · Outer Circle, Connaught Place">
-            <Clip name="delhi-panels" alt="The Delhi simulator with vehicle telemetry: speed, speed limit, rpm, gear, pedals, steering and the friction circle on the left; planner, next signal, camera feeds and tracked objects on the right" />
-          </Frame>
-          <div className="mt-3 grid grid-cols-3 gap-3 font-mono text-[11.5px] text-mute">
-            <span className="flex items-center gap-1.5">
-              <Gauge className="size-3.5" /> vehicle dynamics
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Compass className="size-3.5" /> left-hand traffic
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Upload className="size-3.5" /> records drive logs
-            </span>
-          </div>
-        </Reveal>
       </div>
     </section>
   );
 }
 
+/* ------------------------------------------------------------------ a path through the tutorials, with their real times */
+const PATH = [
+  { slug: '01-drive-delhi', title: 'Drive New Delhi in your browser', time: '10 min', need: 'a browser' },
+  { slug: '02-run-the-stack', title: 'Run the whole stack', time: '15 min', need: 'Node 20' },
+  { slug: '03-phone-as-camera', title: 'Turn a phone into a camera', time: '20 min', need: 'a phone or webcam' },
+  { slug: '04-mobile-app', title: 'Control the car from the app', time: '20 min', need: 'an Android phone' },
+  { slug: '07-train-a-policy', title: 'Train a driving policy', time: '30 min', need: 'Python, no GPU' },
+  { slug: '12-change-the-brain', title: 'Change the Rust brain', time: '30 min', need: 'Rust' },
+];
+
+function Path() {
+  return (
+    <section className="mx-auto mt-28 max-w-7xl px-5 sm:px-8">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+        <div>
+          <SectionHeading eyebrow="Where to start" title="Ten minutes to your first drive." />
+          <p className="mt-4 text-[15px] leading-relaxed text-fg-2">Each tutorial ends with something working. Start at the top; stop wherever you have what you came for.</p>
+          <a href="/docs/#tutorials" className="mt-6 inline-flex items-center gap-1.5 text-[14px] font-medium text-engaged hover:underline">
+            All 13 tutorials <ArrowRight className="size-3.5" />
+          </a>
+        </div>
+        <ol className="relative border-l-2 border-dashed border-line-2">
+          {PATH.map((t, i) => (
+            <li key={t.slug} className="relative">
+              <span aria-hidden className={`absolute -left-[7px] top-[22px] size-3 rounded-full border-2 border-ink ${i === 0 ? 'bg-engaged' : 'bg-line-2'}`} />
+              <a href={`/docs/tutorial-${t.slug}/`} className="group flex flex-wrap items-baseline gap-x-4 gap-y-1 py-4 pl-7 pr-2 transition-colors hover:bg-ink-2">
+                <span className="font-mono text-[12px] text-mute">{t.slug.slice(0, 2)}</span>
+                <span className="min-w-0 flex-1 text-[15.5px] font-medium text-white group-hover:text-engaged">{t.title}</span>
+                <span className="basis-full pl-9 font-mono text-[12px] text-fg-2 sm:basis-auto sm:pl-0">
+                  {t.time} · {t.need}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ contribute data */
 function DataSection() {
   const steps = [
-    { n: '01', t: 'Mount', d: 'Phone or dashcam behind the mirror, level, lens clear of the wiper sweep.' },
-    { n: '02', t: 'Calibrate', d: 'Thirty seconds parked: gravity gives pitch and roll; the first straight gives yaw.' },
-    { n: '03', t: 'Drive', d: 'GPS, IMU and frames are logged together. Events like hard braking are found for you.' },
-    { n: '04', t: 'Contribute', d: 'Ends are privacy-trimmed, the log is scored, and good drives join the open dataset.' },
+    ['Mount', 'Phone or dashcam behind the mirror, level, lens clear of the wiper sweep.'],
+    ['Calibrate', 'Thirty seconds parked: gravity gives pitch and roll; the first straight road gives yaw.'],
+    ['Drive', 'GPS, IMU and frames are logged together. Hard braking and sharp turns are marked for you.'],
+    ['Contribute', 'The start and end are trimmed for privacy, the log is scored, and good drives join the open dataset.'],
   ];
   return (
-    <section className="relative mx-auto mt-36 max-w-7xl px-5 sm:px-8">
-      <div className="grid gap-14 lg:grid-cols-[1.1fr_1fr]">
+    <section className="mx-auto mt-28 max-w-7xl px-5 sm:px-8">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div>
           <SectionHeading eyebrow="Contribute data" title="Your commute can teach a car to drive in India.">
-            Record with the TALOS app or import your dashcam footage. Every drive gets a quality report: GPS accuracy, IMU noise, camera frame timing and mount calibration.
+            Record with the app or import dashcam footage. Every drive gets a quality report before you decide to share it.
           </SectionHeading>
-          <ol className="mt-10 space-y-3">
-            {steps.map((s) => (
-              <li key={s.n} className="flex gap-4 rounded-2xl border border-line p-4 transition hover:border-line-2">
-                <span className="font-mono text-[12px] text-accent">{s.n}</span>
-                <div>
-                  <div className="font-semibold text-white">{s.t}</div>
-                  <p className="mt-0.5 text-[14px] text-fg-2">{s.d}</p>
-                </div>
+          <ol className="mt-10 grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
+            {steps.map(([t, d], i) => (
+              <li key={t}>
+                <div className="font-mono text-[12px] text-mute">Step {i + 1}</div>
+                <div className="mt-1 text-[15.5px] font-semibold text-white">{t}</div>
+                <p className="mt-1 text-[14px] leading-relaxed text-fg-2">{d}</p>
               </li>
             ))}
           </ol>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-10 flex flex-wrap gap-3">
             <Button href="/contribute/#record">How to record</Button>
             <Button href="/data/" variant="secondary">
               Drive-log format
             </Button>
           </div>
         </div>
-        <Reveal y={30}>
-          <ReportCard />
-        </Reveal>
+        <ReportCard />
       </div>
     </section>
   );
@@ -334,180 +261,179 @@ function DataSection() {
 function ReportCard() {
   const rows: [string, string, 'go' | 'signal' | 'default'][] = [
     ['GPS', '10 Hz · 2.4 m p50', 'go'],
-    ['IMU', '50 Hz · gravity 9.81', 'go'],
+    ['IMU', '50 Hz · gravity 9.81 m/s²', 'go'],
     ['Mount', 'pitch −4.8° · roll 0.3°', 'go'],
-    ['Yaw alignment', '−9.6° · high confidence', 'go'],
-    ['Clock offset', '+120 ms (corrected)', 'signal'],
+    ['Clock offset', '+120 ms, corrected', 'signal'],
     ['Camera', '29.7 fps · 0.4% dropped', 'go'],
-    ['Events', '3 hard brakes · 1 harsh turn', 'default'],
-    ['Privacy', 'first & last 200 m trimmed', 'go'],
+    ['Privacy', 'first and last 200 m trimmed', 'go'],
   ];
+  const lamp = { go: 'bg-go', signal: 'bg-signal', default: 'bg-mute' };
   return (
-    <div className="rounded-3xl border border-line-2 bg-gradient-to-b from-ink-3 to-ink-2 p-6 shadow-[0_30px_100px_-40px_rgba(46,230,214,0.25)]">
-      <div className="flex items-center justify-between">
+    <Panel as="article" className="self-start p-6">
+      <div className="flex items-start justify-between gap-4">
         <div>
-          <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-mute">Drive report</div>
-          <div className="mt-1 font-mono text-[13px] text-fg-2">ring-road-morning.talos.zip</div>
+          <Badge>Sample report</Badge>
+          <div className="mt-3 font-mono text-[13px] text-fg-2">ring-road-morning.talos.zip</div>
         </div>
-        <div className="grid size-16 place-items-center rounded-2xl border border-accent/30 bg-accent/10 font-display text-3xl font-bold text-accent">A</div>
+        <Readout value="88" unit="/ 100" label="Score" className="text-right" />
       </div>
-      <div className="mt-5 h-2 overflow-hidden rounded-full bg-white/[0.06]">
-        <div className="h-full w-[88%] rounded-full bg-gradient-to-r from-accent to-accent-2" />
-      </div>
-      <div className="mt-1.5 flex justify-between font-mono text-[11px] text-mute">
-        <span>score 88 / 100</span>
-        <span>accepted for the dataset</span>
-      </div>
-      <dl className="mt-6 divide-y divide-line">
+      <dl className="mt-6 divide-y divide-line border-t border-line">
         {rows.map(([k, v, tone]) => (
-          <div key={k} className="flex items-center justify-between py-2.5 text-[13.5px]">
-            <dt className="text-mute">{k}</dt>
-            <dd className="flex items-center gap-2 font-mono text-[12.5px] text-fg">
+          <div key={k} className="flex items-center justify-between gap-4 py-2.5">
+            <dt className="text-[13.5px] text-fg-2">{k}</dt>
+            <dd className="flex items-center gap-2 text-right font-mono text-[12.5px] text-fg">
               {v}
-              <span className={`size-1.5 rounded-full ${tone === 'go' ? 'bg-go' : tone === 'signal' ? 'bg-signal' : 'bg-white/30'}`} />
+              <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${lamp[tone]}`} />
             </dd>
           </div>
         ))}
       </dl>
-    </div>
+      <p className="mt-4 text-[12px] leading-relaxed text-mute">An illustration of the report layout, not a real drive. Your own report comes from `talos-ml data report`.</p>
+    </Panel>
   );
 }
 
+/* ------------------------------------------------------------------ AI */
 function AiSection() {
   return (
-    <section className="relative mx-auto mt-36 max-w-7xl px-5 sm:px-8">
-      <div className="grid items-start gap-14 lg:grid-cols-[1fr_1.1fr]">
+    <section className="mx-auto mt-28 max-w-7xl px-5 sm:px-8">
+      <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div>
           <SectionHeading eyebrow="AI / ML" title="A training lab that fits on a laptop.">
-            Generate labelled data from the simulator, clone the Rust expert into a neural policy, improve it with DAgger or PPO, fine-tune a detector on your own drives, and gate every model on closed-loop driving scores before it ships.
+            Record the Rust expert in the simulator, clone it into a neural policy, improve it with DAgger or PPO, and only promote a model that drives better in closed-loop tests.
           </SectionHeading>
-          <ul className="mt-8 space-y-3 text-[14.5px] text-fg-2">
+          <dl className="mt-8 space-y-4 text-[14.5px]">
             {[
-              ['Gym environment', 'the simulator as a Python environment, with the Rust brain as the expert'],
-              ['Policies', 'behaviour cloning, DAgger and PPO; small MLPs that train on CPU in minutes'],
-              ['Perception', 'YOLO-format datasets from sim and drive logs, ONNX export'],
-              ['RAG assistant', 'ask questions about the docs and your drive logs with an open model through Ollama'],
+              ['Gym environment', 'The simulator as a Python environment, with the Rust brain as the expert.'],
+              ['Policies', 'Behaviour cloning, DAgger and PPO. Small networks that train on a CPU.'],
+              ['Perception', 'YOLO-format datasets from the simulator and drive logs; ONNX export.'],
+              ['Docs assistant', 'Ask questions about the docs and your drive logs with an open model through Ollama.'],
             ].map(([k, v]) => (
-              <li key={k} className="flex gap-3">
-                <Laptop className="mt-0.5 size-4 shrink-0 text-accent" />
-                <span>
-                  <b className="font-semibold text-white">{k}:</b> {v}
-                </span>
-              </li>
+              <div key={k}>
+                <dt className="font-semibold text-white">{k}</dt>
+                <dd className="mt-0.5 text-fg-2">{v}</dd>
+              </div>
             ))}
-          </ul>
-          <Button href="/ai/" className="mt-8">
-            Explore the AI stack <ArrowRight className="size-4" />
+          </dl>
+          <Button href="/ai/" variant="secondary" className="mt-8">
+            The AI stack <ArrowRight className="size-4" />
           </Button>
         </div>
-        <Reveal y={30}>
-          <CodeBlock
-            title="ml/ · runs on CPU"
-            code={`# one-time setup
-$ cd ml && python -m venv .venv && . .venv/bin/activate
-$ pip install -e ".[train]"
+        <CodeBlock
+          title="ml/ · runs on a CPU"
+          code={`# one-time setup
+$ npm run setup -- --ml-train
 
-# 1. drive the simulator with the expert, record 50k samples
+# 1. drive the simulator with the expert and record it
 $ talos-ml collect --episodes 200 --out data/expert
 
-# 2. behaviour cloning (a few minutes on a laptop)
+# 2. behaviour cloning
 $ talos-ml train bc --data data/expert --out runs/bc
 
-# 3. DAgger: let the student drive, the expert corrects
+# 3. DAgger: the student drives, the expert corrects
 $ talos-ml train dagger --init runs/bc --iters 5
 
-# 4. closed-loop evaluation gate, then export
+# 4. closed-loop evaluation, then export
 $ talos-ml eval runs/dagger --episodes 50
-$ talos-ml export runs/dagger --onnx models/policy.onnx
-
-# ask the docs and your drives (local model)
-$ talos-ml rag index && talos-ml rag ask "why did it brake at ITO?"`}
-          />
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
-function MobileSection() {
-  return (
-    <section className="relative mx-auto mt-36 max-w-7xl px-5 sm:px-8">
-      <div className="relative overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-ink-3 via-ink-2 to-ink p-8 sm:p-12">
-        <div aria-hidden className="bg-grid pointer-events-none absolute inset-0 opacity-40 mask-fade-y" />
-        <div className="relative grid items-center gap-12 lg:grid-cols-2">
-          <div>
-            <SectionHeading eyebrow="Driver app · Expo" title="Your car's cockpit, in your pocket.">
-              An Android app (Expo Go) that connects to TALOS Core: live speed, autopilot state, camera feeds, the planned route on an OpenStreetMap map, hold-to-engage controls, hazard reports, and the drive recorder with calibration.
-            </SectionHeading>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button href="/mobile/">
-                <Smartphone className="size-4" /> Get the app
-              </Button>
-              <Button href={LINKS.driverApp} variant="secondary">
-                Open the web version
-              </Button>
-            </div>
-          </div>
-          <div className="relative mx-auto flex w-full max-w-[460px] justify-center">
-            <div className="w-[56%] translate-x-6 translate-y-8 -rotate-3 overflow-hidden rounded-[2rem] border-[6px] border-[#1a2026] bg-ink opacity-90 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)]">
-              <img src="/media/mobile-map.jpg" alt="TALOS app map screen: the planned route, the car and tracked objects" width={600} height={1222} loading="lazy" decoding="async" className="aspect-[600/1222] w-full object-cover" />
-            </div>
-            <div className="relative z-10 w-[56%] -translate-x-6 rotate-2 overflow-hidden rounded-[2rem] border-[6px] border-[#1a2026] bg-ink shadow-[0_40px_120px_-30px_rgba(46,230,214,0.35)]">
-              <img src="/media/mobile-drive.jpg" alt="TALOS app drive screen: engaged, cruising, speed, signal and route remaining" width={600} height={1222} loading="lazy" decoding="async" className="aspect-[600/1222] w-full object-cover" />
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function QuickStart() {
-  return (
-    <section className="relative mx-auto mt-36 max-w-7xl px-5 sm:px-8">
-      <div className="grid gap-12 lg:grid-cols-2">
-        <SectionHeading eyebrow="Open source · MIT" title="Clone it, run it, change it.">
-          Node 20 and a browser are all you need for the simulator. Rust is optional (the brain ships prebuilt as WebAssembly); Python only for training.
-        </SectionHeading>
-        <CodeBlock
-          title="terminal"
-          code={`$ git clone ${SITE.repo}.git && cd TALOS
-$ npm install
-$ npm run dev            # Core + web apps :8080 · fleet :8090
-# open http://localhost:8080/apps/web/sim/delhi.html
-$ npm test               # 50+ tests across brain, sim and services`}
+$ talos-ml export runs/dagger --onnx models/policy.onnx`}
         />
       </div>
     </section>
   );
 }
 
-function Faq() {
-  const items = [
-    { q: 'Can I put this in my car today?', a: 'Not on public roads. TALOS is research software and has no safety certification. The simulator, the driver app and the drive recorder are safe to use anywhere; actuating a real vehicle is for closed courses with a safety driver, following docs/SAFETY.md.' },
-    { q: 'Why cameras only?', a: 'Because cameras are what people already own. A phone in a mount gives you a calibrated sensor with GPS and an IMU. TALOS is built so that adding a camera means declaring where it is and what it sees; nothing else changes.' },
-    { q: 'How real is the Delhi simulator?', a: 'The roads, lanes, one-ways, flyovers, underpasses, Metro lines, signals and lamps come from OpenStreetMap at true scale. Building heights come from OSM where tagged and are estimated otherwise. The car follows a dynamic vehicle model, and the autopilot only sees what its four virtual cameras see.' },
-    { q: 'What do I need to train models?', a: 'A laptop. The ML package uses PyTorch on CPU by default; behaviour cloning on simulator data trains in minutes. A GPU makes detector training faster but is not required.' },
-    { q: 'What happens to the data I contribute?', a: 'Drive logs are scored and privacy-trimmed on your device before upload. Accepted drives are published under CC-BY-4.0 for anyone to train on; you can contribute under CC0 too. You can always record without uploading.' },
-    { q: 'Is it free?', a: 'Yes. Everything in the repository is MIT licensed; map data is © OpenStreetMap contributors under the ODbL.' },
-  ];
+/* ------------------------------------------------------------------ app */
+function MobileSection() {
   return (
-    <section className="relative mx-auto mt-36 max-w-4xl px-5 sm:px-8">
-      <SectionHeading eyebrow="FAQ" title="Questions people ask first." align="center" />
-      <Accordion className="mt-12" items={items} />
+    <section className="mx-auto mt-28 max-w-7xl px-5 sm:px-8">
+      <div className="grid grid-cols-1 items-center gap-12 border-t border-line pt-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="order-2 flex justify-center gap-4 lg:order-1">
+          {[
+            ['mobile-drive', 'TALOS app drive screen: engaged, cruising, speed, signal and route remaining'],
+            ['mobile-map', 'TALOS app map screen: the planned route, the car and tracked objects'],
+          ].map(([name, alt], i) => (
+            <img
+              key={name}
+              src={`/media/${name}.jpg`}
+              alt={alt}
+              width={600}
+              height={1222}
+              loading="lazy"
+              decoding="async"
+              className={`aspect-[600/1222] w-[46%] max-w-[220px] rounded-[var(--radius-media)] border border-line-2 object-cover ${i === 1 ? 'mt-10' : ''}`}
+            />
+          ))}
+        </div>
+        <div className="order-1 lg:order-2">
+          <SectionHeading eyebrow="Driver app" title="The car's dashboard on your phone.">
+            An Android app (Expo Go) that connects to TALOS Core: live speed, autopilot state, camera feeds, the planned route on an OpenStreetMap map, hold-to-engage controls, hazard reports and the drive recorder.
+          </SectionHeading>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Button href="/mobile/">
+              <Smartphone className="size-4" /> Get the app
+            </Button>
+            <Button href={LINKS.driverApp} variant="secondary">
+              Open the web version
+            </Button>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
 
-function Cta() {
+/* ------------------------------------------------------------------ quick start */
+function QuickStart() {
   return (
-    <section className="relative mx-auto my-36 max-w-7xl px-5 sm:px-8">
-      <div className="relative overflow-hidden rounded-3xl border border-accent/20 px-8 py-16 text-center sm:py-20">
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_80%_at_50%_120%,rgba(46,230,214,0.22),transparent)]" />
-        <div aria-hidden className="bg-grid pointer-events-none absolute inset-0 opacity-50 mask-radial" />
-        <h2 className="relative mx-auto max-w-2xl text-balance font-display text-4xl font-bold leading-tight text-white sm:text-5xl">Take the wheel. Then let go.</h2>
-        <p className="relative mx-auto mt-4 max-w-xl text-fg-2">Start at Connaught Place. Pick a destination. Press E.</p>
-        <div className="relative mt-9 flex flex-wrap justify-center gap-3">
+    <section className="mx-auto mt-28 max-w-7xl px-5 sm:px-8">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <SectionHeading eyebrow="Run it locally" title="Clone it, run it, change it.">
+          Node 20 is enough for the simulator and the stack. The Rust brain ships prebuilt as WebAssembly; Rust and Python are only needed to change the brain or train models.
+        </SectionHeading>
+        <CodeBlock
+          title="terminal"
+          code={`$ git clone ${SITE.repo}.git && cd TALOS
+$ npm run setup      # checks your tools, installs, creates .env
+$ npm run dev        # Core and the web apps on :8080, fleet on :8090
+# open http://localhost:8080/apps/web/sim/delhi.html
+$ npm test           # the JavaScript test suite`}
+        />
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ FAQ */
+function Faq() {
+  const items = [
+    { q: 'Can I put this in my car today?', a: 'Not on public roads. TALOS is research software without safety certification. The simulator, the app and the drive recorder are safe to use anywhere; moving a real vehicle is for closed courses with a safety driver, following docs/SAFETY.md.' },
+    { q: 'Why cameras only?', a: 'Because cameras are what people already own. A phone in a mount is a camera with GPS and an IMU. Adding a camera to TALOS means declaring where it is mounted and what it sees; nothing else changes.' },
+    { q: 'How real is the Delhi simulator?', a: 'Roads, lanes, one-ways, flyovers, underpasses, Metro lines, signals and lamps come from OpenStreetMap at true scale. Building heights come from OSM where tagged and are estimated otherwise. The car follows a dynamic vehicle model, and the autopilot only sees what its four virtual cameras see.' },
+    { q: 'What do I need to train models?', a: 'A laptop. The ML package uses PyTorch on the CPU; behaviour cloning on simulator data trains in minutes. A GPU makes detector training faster but is not required.' },
+    { q: 'What happens to the data I contribute?', a: 'Drive logs are scored and privacy-trimmed on your device before upload. Accepted drives are published under CC-BY-4.0, or CC0 if you choose. You can always record without uploading.' },
+    { q: 'Is it free?', a: 'Yes. Everything in the repository is MIT licensed; map data is © OpenStreetMap contributors under the ODbL.' },
+  ];
+  return (
+    <section className="mx-auto mt-28 max-w-7xl px-5 sm:px-8">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+        <SectionHeading eyebrow="FAQ" title="Questions people ask first." />
+        <Accordion items={items} />
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ closing */
+function Closing() {
+  return (
+    <section className="mx-auto my-28 max-w-7xl px-5 sm:px-8">
+      <div className="lane-rule" />
+      <div className="flex flex-wrap items-end justify-between gap-8 pt-12">
+        <div>
+          <h2 className="font-display text-[2rem] font-bold leading-tight text-white sm:text-[2.6rem]">Start at Connaught Place.</h2>
+          <p className="mt-2 text-[16px] text-fg-2">Pick a destination, press E, and watch it drive.</p>
+        </div>
+        <div className="flex flex-wrap gap-3">
           <Button href={LINKS.drive} size="lg">
             Drive New Delhi <ArrowRight className="size-4" />
           </Button>

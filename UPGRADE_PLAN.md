@@ -238,19 +238,19 @@ Impact, effort and risk: H / M / L. Each item gets a commit and a CHANGELOG entr
 - [x] **P1.** Website: per-page chunks with `modulepreload` (M7). *Measured JS per page (gzip): 145 kB → home 137, docs 127, contribute 133, simulator 135. Most of the rest is `motion`, shared by every page; it is removed in D1/A1.* *Impact M, effort M, risk M*
 - [x] **P2.** Remove the unused media from `apps/site/public/media` (M8). *They were 4.4 MB, not 7. `delhi.mp4` is already the Delhi capture from Dec 20, so it wasn't re-encoded.* *Impact M, effort L, risk L*
 - [x] **P3.** `ruff --fix` and `ruff format` in `ml/`, fix the rest by hand, add ruff to CI (L1). *Impact L, effort L, risk L*
-- [ ] **P4.** Remove comments that restate the code, unused helpers and vague names in the files touched above. *Impact L, effort L, risk L*
+- [x] **P4.** Remove comments that restate the code, unused helpers and vague names in the files touched above. *Impact L, effort L, risk L* *Done with the redesign: SpotlightCard, Marquee, NumberTicker, Reveal, FloatChip, Bar and FeatureTitle removed with their only callers, plus an unused `path` prop.*
 
 ### Phase 2.4: Design
-- [ ] **D1.** Tokens (colour, type, spacing, radius, motion) in `styles.css`; primitives rebuilt on them; glows and gradients removed. *Impact H, effort M, risk L*
-- [ ] **D2.** Home page restructure: left-aligned hero, "path" section linked to tutorials, varied section layouts, honest copy (M6). *Impact H, effort M, risk L*
-- [ ] **D3.** Phone layout fixes: no horizontal scroll, stats grid, docs index order, diagram labels (M4, L3, L4, L5). *Impact M, effort L, risk L*
-- [ ] **D4.** States: focus rings, loading skeletons, empty and error states for live fleet data. *Impact M, effort M, risk L*
-- [ ] **D5.** Product, contribute and docs pages brought onto the same tokens. *Impact M, effort M, risk L*
+- [x] **D1.** Tokens (colour, type, spacing, radius, motion) in `styles.css`; primitives rebuilt on them; glows and gradients removed. *Impact H, effort M, risk L*
+- [x] **D2.** Home page restructure: left-aligned hero, "path" section linked to tutorials, varied section layouts, honest copy (M6). *Impact H, effort M, risk L*
+- [x] **D3.** Phone layout fixes: no horizontal scroll, stats grid, docs index order, diagram labels (M4, L3, L4, L5). *Impact M, effort L, risk L* *Cause: grids fell back to an implicit `auto` column on phones, which a wide code block stretched. Every responsive grid now sets `grid-cols-1`; long inline code wraps. `check:site` (static and browser) runs in CI.*
+- [x] **D4.** States: focus rings, loading skeletons, empty and error states for live fleet data. *Impact M, effort M, risk L* *Done: focus rings on the token, `aria-current` in the nav, copy-button success and failure states, chart empty states, keyboard tabs. Changed from the plan: no live fleet numbers, because the static site has no public fleet server to read, and showing them would mean inventing one.*
+- [x] **D5.** Product, contribute and docs pages brought onto the same tokens. *Impact M, effort M, risk L*
 
 ### Phase 2.5: Charts and animation
-- [ ] **A1.** `MotionConfig reducedMotion="user"` plus a CSS `prefers-reduced-motion` block; durations brought to the motion tokens (M5). *Impact M, effort L, risk L*
-- [ ] **A2.** Brain cycle-time chart from a real benchmark run (build-time JSON, labelled with machine and date). *Impact M, effort M, risk L*
-- [ ] **A3.** Delhi road-network-by-class chart computed from the compiled world. *Impact M, effort M, risk L*
+- [x] **A1.** `MotionConfig reducedMotion="user"` plus a CSS `prefers-reduced-motion` block; durations brought to the motion tokens (M5). *Impact M, effort L, risk L* *`motion` is gone, so there is no MotionConfig; the CSS block and the video component handle reduced motion. Measured on the home page: 0 running animations and no autoplay with `reduce`, 5 animations and 1 video without it (baseline: 13 running regardless).*
+- [x] **A2.** Brain cycle-time chart from a real benchmark run (build-time JSON, labelled with machine and date). *Impact M, effort M, risk L* *Two small bar tables (typical and dense scene), p99 on hover, machine and date in the caption.*
+- [x] **A3.** Delhi road-network-by-class chart computed from the compiled world. *Impact M, effort M, risk L* *32,219 km in the connected graph by class, with a note on why it differs from the 36,502 km headline.*
 
 ### Phase 2.6: README and docs
 - [ ] **R1.** Document the new security settings (`TALOS_TOKEN`, `TALOS_ALLOWED_ORIGINS`, `FLEET_TRUST_PROXY`, `FLEET_ALLOW_DEV_TOKEN`) in `.env.example`, `docs/SAFETY.md`, `docs/DEPLOYMENT.md` and tutorials 2–4. *Impact H, effort L, risk L*
