@@ -253,7 +253,7 @@ Impact, effort and risk: H / M / L. Each item gets a commit and a CHANGELOG entr
 - [x] **A3.** Delhi road-network-by-class chart computed from the compiled world. *Impact M, effort M, risk L* *32,219 km in the connected graph by class, with a note on why it differs from the 36,502 km headline.*
 
 ### Phase 2.6: README and docs
-- [ ] **R1.** Document the new security settings (`TALOS_TOKEN`, `TALOS_ALLOWED_ORIGINS`, `FLEET_TRUST_PROXY`, `FLEET_ALLOW_DEV_TOKEN`) in `.env.example`, `docs/SAFETY.md`, `docs/DEPLOYMENT.md` and tutorials 2–4. *Impact H, effort L, risk L*
+- [x] **R1.** Document the new security settings (`TALOS_TOKEN`, `TALOS_ALLOWED_ORIGINS`, `FLEET_TRUST_PROXY`, `FLEET_ALLOW_DEV_TOKEN`) in `.env.example`, `docs/SAFETY.md`, `docs/DEPLOYMENT.md` and tutorials 2–4. *Impact H, effort L, risk L* *Done. The troubleshooting rows quote the real messages; the app and camera node don't say "token required" themselves, so the docs point to `/api/health`.*
 - [ ] **R2.** `CHANGELOG.md` kept for every task; README screenshots refreshed after the redesign. *Impact M, effort L, risk L*
 
 ### Phase 3: Final checks

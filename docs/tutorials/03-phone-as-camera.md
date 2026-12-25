@@ -105,6 +105,7 @@ lists one entry per connected camera, and the driver app shows its live thumbnai
 | Phone can't reach the laptop | Same Wi-Fi network? Some routers isolate clients; a phone hotspot works. Allow port 8080 in the laptop's firewall |
 | Bridge exits at once | Run the same `ffmpeg -i <input>` yourself; the error will say why (wrong RTSP path, credentials, device busy) |
 | Low frame rate | The budget is shared: fewer cameras, or raise `TALOS_BANDWIDTH_KBPS` if your network allows |
+| Keeps reconnecting, and `curl <core>/api/health` shows `"tokenRequired":true` | Core has `TALOS_TOKEN` set: end the Core URL with `?token=…` |
 | Engaged, then a minimal-risk stop | A critical camera (front) went silent for over 400 ms, so the supervisor stopped the car. Check Wi-Fi quality |
 
 **Next:** [Tutorial 4](04-mobile-app.md) puts the controls on your phone.
