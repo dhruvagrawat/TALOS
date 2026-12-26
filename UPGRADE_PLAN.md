@@ -36,111 +36,35 @@ Screenshots were taken in a scratch folder and are not committed.
 
 ## 2. Findings, ranked by severity
 
+Security findings are summarised in one line each; the commits that fix them, and their tests, have the detail.
+
 ### Critical
-
-**C1. Any website you visit can drive the car.**
-Core's control API has no authentication.
-- `services/core/src/server.js:136-138` answers every request with `access-control-allow-origin: *` and allows preflights.
-- `:142-144` accept `POST /api/engage`, `/api/destination` and `/api/report` from anyone.
-- `:162-166` accept WebSocket upgrades to `/ws/viewer`, `/ws/sim` and `/ws/sensor` without checking the `Origin` header.
-
-How it plays out:
-- A page on any site can call `fetch('http://localhost:8080/api/engage', …)` or open `ws://localhost:8080/ws/viewer` and send `{"type":"engage"}`. This is cross-site WebSocket hijacking ([OWASP](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet), [PortSwigger](https://portswigger.net/web-security/WebSockets/cross-site-WebSocket-hijacking)).
-- Core listens on `0.0.0.0` by default (`services/core/src/config.js:6`), so anyone on the same Wi-Fi can do the same without a browser.
-- `/ws/sim` lets any client attach as the vehicle.
-
-The project is research software, but its whole safety story is "the human always wins", and this undercuts it.
-
-**Fix:**
-- Allow WebSocket and CORS requests only from known origins: the same host, `localhost`/`127.0.0.1` on any port, the official site, and `TALOS_ALLOWED_ORIGINS`.
-- Add an optional `TALOS_TOKEN`. When it is set, commands need it.
-- When Core is reachable beyond the machine and has no token, print a loud warning. When Core binds to `0.0.0.0` with no token, refuse non-local clients.
-- Clients without an `Origin` header (the Android app, the camera bridge) keep working locally.
-- Add tests.
+- **C1.** Core's control API and WebSockets accepted commands from any origin and any device on the network. *Fixed in `25dbcb1` (origin allowlist, optional `TALOS_TOKEN`).*
 
 ### High
-
-**H1. Stored and reflected XSS in the driver app.**
-- `services/core/src/sensors.js:42` stores a sensor's `kinds` array exactly as the client sent it.
-- `apps/web/app/app.js:122` puts `s.kinds.join(' · ')` and `s.id` into `innerHTML` without escaping.
-
-Two ways in:
-1. Any unauthenticated camera on the network can inject script into the driver app, which runs on Core's origin and can then drive the car.
-2. The hosted driver app accepts `?core=<url>` (`apps/web/app/app.js:12`). A link to `talos.dhruvagrawat.com/apps/web/app/?core=wss://attacker` runs attacker script on your public domain.
-
-**Fix:** validate `kinds` against the known list in Core, build that markup with `textContent`, and escape the remaining `innerHTML` templates.
-
-**H2. Zip bomb in fleet uploads.**
-- `packages/datalog/src/zip.js:102-110` inflates each entry completely before `:155` compares its size with the size the archive declares. The declared size is chosen by the attacker.
-- Under Node the code takes the `DecompressionStream` path, which has no output limit at all.
-
-Result: one small upload to the public `/v1/contributions` endpoint can make the fleet server allocate gigabytes. The adm-zip advisory [GHSA-rcw4-f5rp-g42v](https://advisories.gitlab.com/npm/adm-zip/GHSA-rcw4-f5rp-g42v/) explains why a declared size cannot be the only bound.
-
-**Fix:**
-- Under Node, use `zlib.inflateRawSync` with `maxOutputLength` set to the smaller of the declared size and the remaining budget.
-- In browsers, read the stream in chunks and stop once it passes that limit.
-- Reject entries that declare size 0 but contain data.
-- Add a test with a crafted archive.
-
-**H3. Fleet trusts a known default token.**
-- `services/fleet/src/index.js:6` and `services/core/src/config.js:14` default to `dev-token`, so anyone can post rides and hazards to a server that forgot to set it.
-- **Fix:** refuse `dev-token` unless the server is only listening locally, or `FLEET_ALLOW_DEV_TOKEN=1` is set. Compare tokens in constant time.
-
-**H4. The upload rate limit is easy to bypass.**
-- `services/fleet/src/server.js:55` takes the client IP from `X-Forwarded-For`, a header any client can set. Sending a new value with each request skips the 30 uploads per hour limit.
-- The per-IP map (`contributions.js:22`) also never forgets old IPs.
-- **Fix:** trust the header only when `FLEET_TRUST_PROXY=1` is set (Vercel and nginx deployments set it), and drop stale entries from the map.
+- **H1.** The driver app rendered sensor and map data as HTML. *Fixed in `a0c9729`.*
+- **H2.** Zip entries in drive-log uploads were not bounded while inflating. *Fixed in `41a928f`.*
+- **H3.** Fleet accepted a well-known default token from anywhere. *Fixed in `9087cf9`.*
+- **H4.** Fleet's upload rate limit trusted a client-supplied header. *Fixed in `9087cf9`.*
 
 ### Medium
-
-**M1. Request input is not validated.**
-- `server.js:142-144` builds `{ type: 'destination', ...body }`, so a body containing `"type":"engage"` sent to `/api/report` engages the car.
-- `:114` passes `NaN` coordinates through to routing when `lat`/`lon` are missing.
-- `/api/hazards` passes `bbox` through without checking it.
-- `services/fleet/src/server.js:50,66`: `?limit=abc` returns every row, and a negative limit returns the wrong slice.
-- **Fix:** put `type` last, validate ranges, and clamp `limit`.
-
-**M2. The perception service has no limits.**
-- `ml/serve/server.py:72` reads a body of any size.
-- `:73` decodes an image of any dimensions, so a tiny PNG can claim a huge canvas.
-- `:77` runs the model inside an `async` handler, which blocks the server for every client.
-- **Fix:** cap the body (8 MB) and the pixel count, run inference in the thread pool, and add a test.
-
-**M3. No security headers on the deployed site.**
-- `vercel.json` sets only `nosniff` and `Referrer-Policy`.
-- **Fix:** add a Content-Security-Policy (`frame-ancestors 'none'`, scripts from the site's own origin plus the inline data blob, `connect-src` for `ws:`/`wss:` and the tile and route hosts the apps use) and a `Permissions-Policy` that allows the camera and geolocation only on `/apps/web/camera/`. Ship it first as `Content-Security-Policy-Report-Only`, check the apps, then enforce. ([Vercel security headers](https://vercel.com/docs/cdn-security/security-headers))
-
-**M4. Horizontal scroll on phones** (`/`, `/contribute/`, `/simulator/` at 390 px).
-- Decorative glow layers are wider than the screen: `apps/site/src/pages/Home.tsx:31` (1100 px) and `Product.tsx:13` (1000 px).
-- Code blocks sit inside grid and flex items without `min-w-0`, which stretches the columns to 502–557 px.
-
-**M5. Reduced motion is ignored.**
-- `apps/site/src` has no `prefers-reduced-motion` handling and no `MotionConfig reducedMotion="user"`.
-- The marquee (`primitives.tsx:88-92`), the reveal animations, the number tickers and the pipeline pulses all keep running. ([Motion accessibility](https://motion.dev/docs/react-accessibility))
-
-**M6. Wrong or outdated statements on the home page.**
-- `Home.tsx:478` says "`npm test` # 50+ tests"; it runs 46.
-- The quick start there still says `npm install` / `npm run dev` instead of `npm run setup`.
-
-This breaks the rule against invented numbers. Say exactly what is true, or remove it.
-
-**M7. The site ships all its JavaScript to every page.**
-- One 448 kB bundle contains every page and `motion`, so a doc page downloads the home page's animation code.
-- **Fix:** load each page's code only when needed (`React.lazy` behind the prerendered HTML), and load motion features on demand. Target under 90 kB gzip for doc pages.
-
-**M8. Unused media ships with the site.**
-- `apps/site/public/media/{app,bigmap,camera,drive,jaywalk,landing,night}.{mp4,jpg}` are not referenced by any page. That is about 7 of the 11 MB, copied into every deploy.
-- `delhi.mp4` and `delhi.jpg` show the old capture; replace them with the new Delhi drive.
+- **M1.** Core and Fleet did not validate request input. *Fixed in `a864b0f` and `9087cf9`.*
+- **M2.** The perception service had no size limits and blocked on inference. *Fixed in `a2ded4d`.*
+- **M3.** No Content-Security-Policy or Permissions-Policy on the deployed site. *Fixed in `f3903be`.*
+- **M4.** Four pages scrolled sideways on a 390 px phone (wide decorative layers; grid columns stretched by code blocks).
+- **M5.** Reduced motion was ignored: 13 animations kept running.
+- **M6.** The home page claimed "50+ tests" (there were 46) and its quick start was out of date.
+- **M7.** One 448 kB bundle (145 kB gzip) with every page and `motion` went to every page.
+- **M8.** Unused media in `apps/site/public/media` shipped with every deploy.
 
 ### Low
-
-- **L1.** Python lint debt: 29 ruff errors and 20 unformatted files in `ml/`. The repo also has no JS linter, so CI cannot catch dead code.
-- **L2.** Core returns raw `err.message` to clients (`server.js:152`). It doesn't expose secrets, but invalid JSON sends parser internals back to the caller.
-- **L3.** On phones, the docs index shows 14 full-width tutorial cards before any reference guide, so the guides are far down the page.
-- **L4.** In the driving-loop diagram, node labels are cut off ("lane · sign…", "steer · acc…").
-- **L5.** At 390 px, the five stats on the home page leave an empty grey cell in the last row.
-- **L6.** The app's `minimatch` advisory (moderate, a ReDoS in build tooling only, not shipped in the APK). Wait for the Expo 58 patch; do not downgrade.
-- **L7.** The website has no tests: nothing checks that pages render, that there is no horizontal scroll, or that headings and links are correct.
+- **L1.** Python lint debt in `ml/` (29 ruff errors, 20 unformatted files); no JS linter.
+- **L2.** Core returned raw parser errors to clients. *Fixed in `a864b0f`.*
+- **L3.** On phones the docs index showed 14 tutorial cards before any reference guide.
+- **L4.** Labels in the driving-loop diagram were cut off.
+- **L5.** At 390 px the home page stats left an empty cell.
+- **L6.** The app's moderate `minimatch` advisory (build tooling only); the only fix offered is a breaking Expo downgrade.
+- **L7.** The website had no tests.
 
 ---
 
