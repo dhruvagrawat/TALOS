@@ -83,3 +83,28 @@ for (const r of rows) {
   console.log(`| ${r.name} | ${r.objects} | ${c(r.js)} | ${c(r.wasm)} | ${c({ median: r.native.tick_us, p99: r.native.p99_us, max: r.native.max_us })} |`);
 }
 console.log('\nBudget at 20 Hz: 50 000 µs per cycle. Native incl. JSON parse/serialise: ' + rows.map((r) => f(r.native.with_json_us) + ' µs').join(' / '));
+
+// `npm run bench:brain -- --json <file>`: also save the numbers with the machine they came from.
+// The website's cycle-time chart is built from this file (apps/site/src/data/brain-bench.json).
+const jsonAt = process.argv.indexOf('--json');
+if (jsonAt > 0 && process.argv[jsonAt + 1]) {
+  const os = await import('node:os');
+  const num = (v) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
+  const out = {
+    date: new Date().toISOString().slice(0, 10),
+    machine: `${os.cpus()[0]?.model.trim() ?? 'unknown CPU'} · ${os.cpus().length} threads · ${os.platform()} ${os.arch()}`,
+    node: process.version,
+    passes: PASSES,
+    unit: 'µs per control cycle',
+    budgetUs: 50000,
+    scenes: rows.map((r) => ({
+      name: r.name,
+      detections: r.objects,
+      js: { mean: num(r.js.median), p99: num(r.js.p99) },
+      wasm: { mean: num(r.wasm.median), p99: num(r.wasm.p99) },
+      native: { mean: num(r.native.tick_us), p99: num(r.native.p99_us) },
+    })),
+  };
+  writeFileSync(process.argv[jsonAt + 1], JSON.stringify(out, null, 2) + '\n');
+  console.log(`wrote ${process.argv[jsonAt + 1]}`);
+}

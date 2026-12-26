@@ -99,14 +99,41 @@ export function writeZip(files, { date = new Date() } = {}) {
   return out;
 }
 
-async function inflateRawDefault(bytes) {
-  if (typeof DecompressionStream !== 'undefined') {
-    const ds = new DecompressionStream('deflate-raw');
-    const stream = new Blob([bytes]).stream().pipeThrough(ds);
-    return new Uint8Array(await new Response(stream).arrayBuffer());
+/**
+ * Inflate at most `limit` bytes. The size an archive declares is chosen by
+ * whoever made it, so the limit is enforced on the actual output: a small
+ * upload can otherwise expand to gigabytes (a "zip bomb").
+ */
+async function inflateRawDefault(bytes, limit) {
+  if (typeof process !== 'undefined' && process.versions?.node) {
+    const zlib = await import('node:zlib');
+    try {
+      return new Uint8Array(zlib.inflateRawSync(bytes, { maxOutputLength: Math.max(1, limit) }));
+    } catch (err) {
+      if (err instanceof RangeError || err.code === 'ERR_BUFFER_TOO_LARGE') throw new Error('entry expands beyond its declared size');
+      throw err;
+    }
   }
-  const zlib = await import('node:zlib');
-  return new Uint8Array(zlib.inflateRawSync(bytes));
+  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > limit) {
+      await reader.cancel();
+      throw new Error('entry expands beyond its declared size');
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(size);
+  let o = 0;
+  for (const c of chunks) {
+    out.set(c, o);
+    o += c.length;
+  }
+  return out;
 }
 
 /**
@@ -151,7 +178,7 @@ export async function readZip(bytes, { inflateRaw = inflateRawDefault, maxBytes 
     const raw = u8.subarray(start, start + csize);
     let data;
     if (method === 0) data = raw;
-    else if (method === 8) data = await inflateRaw(raw);
+    else if (method === 8) data = await inflateRaw(raw, usize);
     else throw new Error(`${name}: unsupported compression method ${method}`);
     if (data.length !== usize) throw new Error(`${name}: size mismatch`);
     if (crc32(data) !== crc) throw new Error(`${name}: CRC mismatch (archive is corrupt)`);

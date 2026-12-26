@@ -45,6 +45,7 @@ export class Contributions {
   /** sliding one-hour window per client */
   allow(ip) {
     const now = Date.now();
+    if (this.rate.size > 10000) for (const [k, ts] of this.rate) if (now - ts[ts.length - 1] >= 3600e3) this.rate.delete(k);
     const recent = (this.rate.get(ip) ?? []).filter((t) => now - t < 3600e3);
     if (recent.length >= this.perHour) return false;
     recent.push(now);

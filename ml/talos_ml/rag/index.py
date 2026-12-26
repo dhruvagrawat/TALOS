@@ -29,13 +29,104 @@ from .. import REPO_ROOT
 DEFAULT_INDEX = REPO_ROOT / "ml" / ".rag"
 OLLAMA = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
 TOKEN = re.compile(r"[a-z0-9]+(?:[._-][a-z0-9]+)*")
-STOP = set(("a an and are as at be by for from has have in is it its of on or that the this to was were will with you your we our not can "
-             "how do does did what which when where why who whom me my mine should would could into about there their them "
-             "if then than so but also any some all just get got use used using want need i").split())
+STOP = {
+    "a",
+    "an",
+    "and",
+    "are",
+    "as",
+    "at",
+    "be",
+    "by",
+    "for",
+    "from",
+    "has",
+    "have",
+    "in",
+    "is",
+    "it",
+    "its",
+    "of",
+    "on",
+    "or",
+    "that",
+    "the",
+    "this",
+    "to",
+    "was",
+    "were",
+    "will",
+    "with",
+    "you",
+    "your",
+    "we",
+    "our",
+    "not",
+    "can",
+    "how",
+    "do",
+    "does",
+    "did",
+    "what",
+    "which",
+    "when",
+    "where",
+    "why",
+    "who",
+    "whom",
+    "me",
+    "my",
+    "mine",
+    "should",
+    "would",
+    "could",
+    "into",
+    "about",
+    "there",
+    "their",
+    "them",
+    "if",
+    "then",
+    "than",
+    "so",
+    "but",
+    "also",
+    "any",
+    "some",
+    "all",
+    "just",
+    "get",
+    "got",
+    "use",
+    "used",
+    "using",
+    "want",
+    "need",
+    "i",
+}
 
 
-SUFFIXES = ("ational", "ations", "ation", "ingly", "ings", "ing", "ness", "ments", "ment", "ities", "ity", "ies", "ied",
-            "ers", "er", "ed", "es", "ly", "s")
+SUFFIXES = (
+    "ational",
+    "ations",
+    "ation",
+    "ingly",
+    "ings",
+    "ing",
+    "ness",
+    "ments",
+    "ment",
+    "ities",
+    "ity",
+    "ies",
+    "ied",
+    "ers",
+    "er",
+    "ed",
+    "es",
+    "ly",
+    "s",
+)
 
 
 def stem(t: str) -> str:
@@ -108,18 +199,31 @@ def chunk_markdown(path: Path, root: Path = REPO_ROOT, max_chars: int = 1600) ->
 def chunk_code_docstrings(path: Path, root: Path = REPO_ROOT) -> list[Chunk]:
     """The leading block comment / docstring of a source file: it says what the module is for."""
     text = path.read_text(encoding="utf-8", errors="replace")
-    m = re.match(r'\s*(?:#![^\n]*\n)?\s*(/\*\*.*?\*/|""".*?"""|(?://[^\n]*\n)+)', text, re.S)
+    m = re.match(r'\s*(?:#![^\n]*\n)?\s*(/\*\*.*?\*/|""".*?"""|(?://[^\n]*\n)+)', text, re.DOTALL)
     if not m or len(m.group(1)) < 120:
         return []
-    body = re.sub(r"^\s*(/\*\*|\*/|\*|//|\"\"\")\s?", "", m.group(1), flags=re.M).strip()
+    body = re.sub(r"^\s*(/\*\*|\*/|\*|//|\"\"\")\s?", "", m.group(1), flags=re.MULTILINE).strip()
     rel = str(path.relative_to(root))
     return [Chunk(id=f"{rel}#doc", source=rel, title=f"Source: {rel}", text=body[:2400])]
 
 
 def default_sources(root: Path = REPO_ROOT) -> list[Path]:
-    md = [root / "README.md", root / "CONTRIBUTING.md", *sorted((root / "docs").glob("*.md")), root / "ml" / "README.md"]
+    md = [
+        root / "README.md",
+        root / "CONTRIBUTING.md",
+        *sorted((root / "docs").glob("*.md")),
+        root / "ml" / "README.md",
+    ]
     code = []
-    for pat in ("packages/*/src/*.js", "apps/web/sim/*.js", "apps/web/sim/osm/*.js", "services/*/src/*.js", "crates/*/src/*.rs", "tools/osm/*.mjs", "ml/talos_ml/**/*.py"):
+    for pat in (
+        "packages/*/src/*.js",
+        "apps/web/sim/*.js",
+        "apps/web/sim/osm/*.js",
+        "services/*/src/*.js",
+        "crates/*/src/*.rs",
+        "tools/osm/*.mjs",
+        "ml/talos_ml/**/*.py",
+    ):
         code += sorted(root.glob(pat))
     return [p for p in md if p.exists()] + code
 
@@ -132,9 +236,16 @@ def drive_log_chunks(dirs: list[Path]) -> list[Chunk]:
         for f in sorted(Path(d).glob("**/*.zip")):
             try:
                 dl = DriveLog.open(f)
-            except Exception:  # noqa: BLE001 - a corrupt upload must not stop indexing
+            except Exception:  # noqa: BLE001, S112 - a corrupt upload must not stop indexing
                 continue
-            out.append(Chunk(id=f"drive:{dl.manifest.get('id')}", source=str(f), title=f"Drive log {dl.manifest.get('id')}", text=dl.summary_card()))
+            out.append(
+                Chunk(
+                    id=f"drive:{dl.manifest.get('id')}",
+                    source=str(f),
+                    title=f"Drive log {dl.manifest.get('id')}",
+                    text=dl.summary_card(),
+                )
+            )
     return out
 
 
@@ -142,8 +253,11 @@ def drive_log_chunks(dirs: list[Path]) -> list[Chunk]:
 def _ollama_embed(texts: list[str], model: str) -> np.ndarray:
     vecs = []
     for i in range(0, len(texts), 32):
-        req = urllib.request.Request(f"{OLLAMA}/api/embed", data=json.dumps({"model": model, "input": texts[i:i + 32]}).encode(),
-                                     headers={"content-type": "application/json"})
+        req = urllib.request.Request(
+            f"{OLLAMA}/api/embed",
+            data=json.dumps({"model": model, "input": texts[i : i + 32]}).encode(),
+            headers={"content-type": "application/json"},
+        )
         with urllib.request.urlopen(req, timeout=120) as r:
             vecs += json.loads(r.read())["embeddings"]
     return np.asarray(vecs, dtype=np.float32)
@@ -169,7 +283,7 @@ class Embedder:
                     self._st = SentenceTransformer(m, device="cpu")
                     self.backend, self.model = "sentence-transformers", m
                     return
-            except Exception:  # noqa: BLE001 - try the next backend
+            except Exception:  # noqa: BLE001, S112 - try the next backend
                 continue
 
     def __call__(self, texts: list[str]) -> np.ndarray:
@@ -198,25 +312,31 @@ class Index:
     def save(self, d: Path = DEFAULT_INDEX) -> Path:
         d.mkdir(parents=True, exist_ok=True)
         with open(d / "chunks.jsonl", "w", encoding="utf-8") as f:
-            for c in self.chunks:
-                f.write(json.dumps(c.__dict__, ensure_ascii=False) + "\n")
+            f.writelines(json.dumps(c.__dict__, ensure_ascii=False) + "\n" for c in self.chunks)
         if self.vectors is not None:
             np.save(d / "vectors.npy", self.vectors)
         (d / "meta.json").write_text(json.dumps(self.meta, indent=2))
         return d
 
     @classmethod
-    def load(cls, d: Path = DEFAULT_INDEX) -> "Index":
+    def load(cls, d: Path = DEFAULT_INDEX) -> Index:
         if not (d / "chunks.jsonl").exists():
             raise SystemExit(f"no index at {d}; run: talos-ml rag index")
-        chunks = [Chunk(**json.loads(line)) for line in open(d / "chunks.jsonl", encoding="utf-8")]
+        with open(d / "chunks.jsonl", encoding="utf-8") as f:
+            chunks = [Chunk(**json.loads(line)) for line in f]
         vec = np.load(d / "vectors.npy") if (d / "vectors.npy").exists() else None
         meta = json.loads((d / "meta.json").read_text()) if (d / "meta.json").exists() else {}
         return cls(chunks, vec, meta)
 
     @classmethod
-    def build(cls, paths: list[Path] | None = None, log_dirs: list[Path] | None = None, embed: str = "auto", embed_model: str | None = None,
-              log=print) -> "Index":
+    def build(
+        cls,
+        paths: list[Path] | None = None,
+        log_dirs: list[Path] | None = None,
+        embed: str = "auto",
+        embed_model: str | None = None,
+        log=print,
+    ) -> Index:
         chunks: list[Chunk] = []
         for p in paths or default_sources():
             chunks += chunk_markdown(p) if p.suffix == ".md" else chunk_code_docstrings(p)
@@ -253,7 +373,7 @@ class Index:
             try:
                 qv = Embedder(self.meta["embed_backend"], self.meta.get("embed_model"))([query])[0]
                 ranks.append(np.argsort(-(self.vectors @ qv)))
-            except Exception:  # noqa: BLE001 - fall back to BM25 if the embedder is gone
+            except Exception:  # noqa: BLE001, S110 - fall back to BM25 if the embedder is gone
                 pass
         fused = np.zeros(len(self.chunks))
         for r in ranks:

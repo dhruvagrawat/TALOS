@@ -127,7 +127,7 @@ Dashcams, IP cameras and GoPros join the same way through `npm run camera:bridge
 
 ### The website
 
-<img src="docs/media/website.gif" alt="The TALOS website: the home page hero and the driving-loop diagram, then the tutorials index in the docs, then the contribute page" width="900" />
+<img src="docs/media/website.gif" alt="The TALOS website: the home page hero beside the Delhi capture, the driving loop with measured cycle times, the road network by class, the tutorial path, then the documentation index and the contribute page" width="900" />
 
 The website (`apps/site`, React + Tailwind, prerendered) carries the full documentation, the contribution guide (record a drive, calibrate, upload), and pages for the simulator, the data format, the AI stack and the app. Every page is static HTML with its own title, description, Open Graph card and structured data, plus a sitemap. It deploys to Vercel with one click, together with the simulator and the browser apps. Live at [talos.dhruvagrawat.com](https://talos.dhruvagrawat.com).
 

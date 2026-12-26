@@ -60,12 +60,20 @@ def assess(frames: list[np.ndarray]) -> dict:
     hz = np.array([q["horizon"] for q in qs if q["horizon"] is not None])
     issues = []
     if np.median(sharp) < 60:
-        issues.append("frames are blurry (median Laplacian variance < 60): clean the windscreen, use a faster shutter or a rigid mount")
+        issues.append(
+            "frames are blurry (median Laplacian variance < 60): clean the windscreen, use a faster shutter or a rigid mount"
+        )
     if np.mean([q["clipped_bright"] for q in qs]) > 0.15:
         issues.append("over-exposed: lock exposure or avoid pointing at the sky")
     if np.mean([q["clipped_dark"] for q in qs]) > 0.3 and np.median(bright) > 40:
         issues.append("deep shadows clipped: enable HDR if the camera has it")
     if len(hz) and not 0.3 < float(np.median(hz)) < 0.7:
         issues.append(f"horizon at {np.median(hz):.0%} of the height: the camera is pitched; level it")
-    return {"frames": len(qs), "sharpness_p50": round(float(np.median(sharp)), 1), "blurry_share": round(float((sharp < 60).mean()), 3),
-            "brightness_p50": round(float(np.median(bright)), 1), "horizon_p50": round(float(np.median(hz)), 3) if len(hz) else None, "issues": issues}
+    return {
+        "frames": len(qs),
+        "sharpness_p50": round(float(np.median(sharp)), 1),
+        "blurry_share": round(float((sharp < 60).mean()), 3),
+        "brightness_p50": round(float(np.median(bright)), 1),
+        "horizon_p50": round(float(np.median(hz)), 3) if len(hz) else None,
+        "issues": issues,
+    }

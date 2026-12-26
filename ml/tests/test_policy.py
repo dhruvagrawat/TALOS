@@ -3,10 +3,10 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from talos_ml.policy import NumpyPolicy, TorchPolicy  # noqa: E402
-from talos_ml.rollout import Dataset  # noqa: E402
-from talos_ml.sim.env import OBS_DIM  # noqa: E402
-from talos_ml.train.bc import fit  # noqa: E402
+from talos_ml.policy import NumpyPolicy, TorchPolicy
+from talos_ml.rollout import Dataset
+from talos_ml.sim.env import OBS_DIM
+from talos_ml.train.bc import fit
 
 
 def test_bc_fits_and_numpy_matches(tmp_path):

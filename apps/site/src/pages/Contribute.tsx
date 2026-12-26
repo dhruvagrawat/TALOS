@@ -1,6 +1,6 @@
 import { ArrowRight, Code2, Car, MapPinned, Bug, GraduationCap, Camera, Smartphone, Video, ShieldCheck, Upload, Ruler, Gauge, Clock, Satellite, Activity, Lock } from 'lucide-react';
 import { Page } from '../components/layout';
-import { Badge, Button, CodeBlock, Reveal, SectionHeading, SpotlightCard, Tabs } from '../components/ui/primitives';
+import { Badge, Button, CodeBlock, Panel, SectionHeading, Tabs } from '../components/ui/primitives';
 import { SITE, LINKS } from '../lib/site';
 
 export function Contribute() {
@@ -19,14 +19,13 @@ export function Contribute() {
 
 function Header() {
   return (
-    <section className="relative overflow-hidden pt-32 sm:pt-40">
-      <div aria-hidden className="bg-grid mask-radial pointer-events-none absolute inset-0 opacity-60" />
-      <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
-        <Badge tone="accent" dot>
+    <section className="pt-28 sm:pt-36">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <Badge tone="engaged" dot>
           Open project · everyone welcome
         </Badge>
-        <h1 className="mt-6 max-w-4xl text-balance font-display text-5xl font-bold leading-[1.03] tracking-tight text-white sm:text-6xl">Help a car learn to drive on Indian roads.</h1>
-        <p className="mt-6 max-w-2xl text-lg leading-relaxed text-fg-2">Drive with a phone on the dashboard, share dashcam footage, fix a map, write code, or just break the simulator and tell us how. Every contribution is credited.</p>
+        <h1 className="mt-6 max-w-4xl text-balance font-display text-[2.4rem] font-bold leading-[1.05] tracking-tight text-white sm:text-[3.4rem]">Help a car learn to drive on Indian roads.</h1>
+        <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-fg-2">Drive with a phone on the dashboard, share dashcam footage, fix a map, write code, or just break the simulator and tell us how. Every contribution is credited.</p>
         <div className="mt-9 flex flex-wrap gap-3">
           <Button href="#record" size="lg">
             Record a drive <ArrowRight className="size-4" />
@@ -51,19 +50,23 @@ function Ways() {
   ];
   return (
     <section className="mx-auto mt-24 max-w-7xl px-5 sm:px-8">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {ways.map((w, i) => (
-          <Reveal key={w.t} delay={i * 0.04}>
-            <a href={w.href} className="block h-full">
-              <SpotlightCard className="h-full p-6">
-                <span className="grid size-9 place-items-center rounded-lg border border-accent/25 bg-accent/10 text-accent">{w.icon}</span>
-                <h3 className="mt-4 text-[17px] font-semibold text-white">{w.t}</h3>
-                <p className="mt-2 text-[14px] leading-relaxed text-fg-2">{w.d}</p>
-              </SpotlightCard>
+      <h2 className="sr-only">Ways to contribute</h2>
+      <ul className="grid grid-cols-1 gap-x-10 border-b border-line sm:grid-cols-2 lg:grid-cols-3">
+        {ways.map((w) => (
+          <li key={w.t} className="border-t border-line">
+            <a href={w.href} className="group block py-5 pr-4">
+              <h3 className="flex items-center gap-2.5 text-[16.5px] font-semibold text-white transition-colors group-hover:text-engaged">
+                <span aria-hidden className="text-fg-2">
+                  {w.icon}
+                </span>
+                {w.t}
+                <ArrowRight aria-hidden className="ml-auto size-4 text-mute transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-engaged" />
+              </h3>
+              <p className="mt-2 text-[14px] leading-relaxed text-fg-2">{w.d}</p>
             </a>
-          </Reveal>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }
@@ -71,7 +74,7 @@ function Ways() {
 function Step({ n, title, children }: { n: string; title: string; children: React.ReactNode }) {
   return (
     <li className="relative pl-12">
-      <span className="absolute left-0 top-0 grid size-8 place-items-center rounded-full border border-line-2 bg-ink-2 font-mono text-[12px] text-accent">{n}</span>
+      <span className="absolute left-0 top-0 grid size-8 place-items-center rounded-full border border-line-2 bg-ink-2 font-mono text-[12px] text-fg">{n}</span>
       <h3 className="pt-1 text-[17px] font-semibold text-white">{title}</h3>
       <div className="mt-2 space-y-2 text-[14.5px] leading-relaxed text-fg-2">{children}</div>
     </li>
@@ -82,9 +85,9 @@ function Record() {
   return (
     <section id="record" className="mx-auto mt-36 max-w-7xl scroll-mt-24 px-5 sm:px-8">
       <SectionHeading eyebrow="Record a drive" title="Phone on the dash, ten minutes of setup.">
-        The <a className="text-accent underline-offset-4 hover:underline" href="/mobile/">TALOS app</a> records a <a className="text-accent underline-offset-4 hover:underline" href="/data/">TALOS Drive Log</a> with GPS and the accelerometer and gyroscope at 50 Hz. For camera data, run a dashcam (or a second phone filming) at the same time and merge the video with <code className="font-mono text-[0.9em] text-white">talos-log import</code>, or use the browser camera node, which logs all three on one clock.
+        The <a className="text-engaged underline-offset-4 hover:underline" href="/mobile/">TALOS app</a> records a <a className="text-engaged underline-offset-4 hover:underline" href="/data/">TALOS Drive Log</a> with GPS and the accelerometer and gyroscope at 50 Hz. For camera data, run a dashcam (or a second phone filming) at the same time and merge the video with <code className="font-mono text-[0.9em] text-white">talos-log import</code>, or use the browser camera node, which logs all three on one clock.
       </SectionHeading>
-      <div className="mt-14 grid gap-14 lg:grid-cols-[1.2fr_1fr]">
+      <div className="mt-14 grid grid-cols-1 gap-14 lg:grid-cols-[1.2fr_1fr]">
         <ol className="space-y-10 border-l border-dashed border-line-2 pl-0 [&>li]:-ml-4">
           <Step n="1" title="Mount it like a dashcam">
             <p>Behind the rear-view mirror or low on the windscreen, inside the wiper sweep. Use a rigid mount: suction cups that wobble ruin the IMU data. If the phone or dashcam also films, mount it in landscape with the lens centred on the car.</p>
@@ -106,9 +109,9 @@ function Record() {
           </Step>
         </ol>
         <div className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-          <SpotlightCard className="p-6">
+          <Panel className="p-6">
             <h3 className="flex items-center gap-2 font-semibold text-white">
-              <Smartphone className="size-4 text-accent" /> Phone settings
+              <Smartphone className="size-4 text-fg-2" /> Phone settings
             </h3>
             <ul className="mt-3 space-y-2 text-[14px] text-fg-2">
               <li>· Location: precise, high accuracy</li>
@@ -116,21 +119,21 @@ function Record() {
               <li>· Battery saver off; keep the phone charging</li>
               <li>· Let the phone cool: direct sun makes it throttle and drop frames</li>
             </ul>
-          </SpotlightCard>
-          <SpotlightCard className="p-6" glow="rgba(255,176,32,0.12)">
+          </Panel>
+          <Panel className="p-6">
             <h3 className="flex items-center gap-2 font-semibold text-white">
               <ShieldCheck className="size-4 text-signal" /> Safety first
             </h3>
             <p className="mt-3 text-[14px] leading-relaxed text-fg-2">Set everything up before you move. Never interact with the phone while driving. Recording is passive: TALOS does not control your car in recording mode.</p>
-          </SpotlightCard>
-          <SpotlightCard className="p-6">
+          </Panel>
+          <Panel className="p-6">
             <h3 className="flex items-center gap-2 font-semibold text-white">
-              <Camera className="size-4 text-accent" /> No phone? Use the browser
+              <Camera className="size-4 text-fg-2" /> No phone? Use the browser
             </h3>
             <p className="mt-3 text-[14px] leading-relaxed text-fg-2">
-              Any phone can become a camera node from a web page: open <a className="text-accent" href={LINKS.cameraNode}>/apps/web/camera/</a>. Or record a simulated drive in the <a className="text-accent" href={LINKS.drive}>Delhi simulator</a> with the REC button.
+              Any phone can become a camera node from a web page: open <a className="text-engaged underline-offset-4 hover:underline" href={LINKS.cameraNode}>/apps/web/camera/</a>. Or record a simulated drive in the <a className="text-engaged underline-offset-4 hover:underline" href={LINKS.drive}>Delhi simulator</a> with the REC button.
             </p>
-          </SpotlightCard>
+          </Panel>
         </div>
       </div>
     </section>
@@ -140,7 +143,7 @@ function Record() {
 function Dashcam() {
   return (
     <section id="dashcam" className="mx-auto mt-36 max-w-7xl scroll-mt-24 px-5 sm:px-8">
-      <div className="grid gap-12 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
         <SectionHeading eyebrow="Dashcam footage" title="Already have hours of dashcam video?">
           Most dashcams write a GPS track next to the video (GPX, NMEA or CSV). The <code className="rounded bg-white/5 px-1.5 font-mono text-[0.9em]">talos-log</code> CLI turns the pair into a drive log, finds the clock offset between them, and scores it.
         </SectionHeading>
@@ -207,12 +210,12 @@ function Quality() {
       <SectionHeading eyebrow="Quality score" title="Every drive gets a grade, and a reason for it.">
         A drive is accepted into the dataset at 40 points or more, with at least 10 GPS fixes and 30 seconds of data. Grades: A ≥ 85, B ≥ 70, C ≥ 55, D ≥ 40.
       </SectionHeading>
-      <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {metrics.map((m) => (
-          <div key={m.k} className="rounded-2xl border border-line p-6">
+          <div key={m.k} className="rounded-[var(--radius-panel)] border border-line p-6">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2 font-semibold text-white">
-                <span className="text-accent">{m.icon}</span>
+                <span className="text-fg-2">{m.icon}</span>
                 {m.k}
               </span>
               <span className="font-mono text-[11.5px] text-mute">{m.w}</span>
@@ -228,20 +231,20 @@ function Quality() {
 function Privacy() {
   return (
     <section className="mx-auto mt-36 max-w-7xl px-5 sm:px-8">
-      <div className="grid gap-10 rounded-3xl border border-line bg-ink-2/60 p-8 sm:p-12 lg:grid-cols-[1fr_1.2fr]">
+      <div className="grid grid-cols-1 gap-10 rounded-[var(--radius-panel)] border border-line bg-ink-2 p-6 sm:p-10 lg:grid-cols-[1fr_1.2fr]">
         <div>
-          <Lock className="size-6 text-accent" />
+          <Lock className="size-6 text-fg-2" />
           <h2 className="mt-4 font-display text-3xl font-semibold text-white">Your data, your rules.</h2>
           <p className="mt-4 text-fg-2">Recording never requires an account. Nothing leaves your device until you press upload.</p>
         </div>
-        <ul className="grid gap-4 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {[
             ['Trimmed ends', 'The first and last 200 m are cut by default, so trips do not reveal where you live or work.'],
             ['Privacy zones', 'Add circles around any place; GPS, frames and events inside them are removed.'],
             ['Coarse time', 'Optionally round the start time to the hour and store relative timestamps only.'],
             ['Open licence', 'Accepted drives are published under CC-BY-4.0 (or CC0 if you choose). Faces and plates are blurred before any public release.'],
           ].map(([k, v]) => (
-            <li key={k} className="rounded-2xl border border-line p-5">
+            <li key={k} className="rounded-[var(--radius-panel)] border border-line p-5">
               <div className="font-semibold text-white">{k}</div>
               <p className="mt-1.5 text-[14px] leading-relaxed text-fg-2">{v}</p>
             </li>
@@ -255,7 +258,7 @@ function Privacy() {
 function Code() {
   return (
     <section id="code" className="mx-auto my-36 max-w-7xl scroll-mt-24 px-5 sm:px-8">
-      <div className="grid gap-12 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
         <div>
           <SectionHeading eyebrow="Code" title="Pick a layer you like.">
             The stack is split so you can work on one piece without understanding all of it.
@@ -272,7 +275,7 @@ function Code() {
               ['ml/', 'Python: gym environment, training, evaluation, RAG.'],
             ].map(([k, v]) => (
               <li key={k} className="flex gap-3 rounded-xl border border-line px-4 py-3">
-                <code className="shrink-0 font-mono text-[12.5px] text-accent">{k}</code>
+                <code className="shrink-0 font-mono text-[12.5px] text-fg">{k}</code>
                 <span className="text-fg-2">{v}</span>
               </li>
             ))}
@@ -288,7 +291,7 @@ $ npm run test:rust        # the Rust brain (needs cargo)
 $ npm run dev              # everything, live
 # simulator: http://localhost:8080/apps/web/sim/delhi.html`}
           />
-          <div className="rounded-2xl border border-line p-6 text-[14px] leading-relaxed text-fg-2">
+          <div className="rounded-[var(--radius-panel)] border border-line p-6 text-[14px] leading-relaxed text-fg-2">
             <h3 className="font-semibold text-white">Pull requests</h3>
             <ul className="mt-3 space-y-2">
               <li>· One change per PR, with a test that fails without it.</li>

@@ -41,7 +41,7 @@ export interface CoreLink {
   hazards(): Promise<Hazard[]>;
 }
 
-export function normalizeCoreUrl(input: string): { ws: string; http: string } | null {
+export function normalizeCoreUrl(input: string): { ws: string; http: string; token: string } | null {
   let s = input.trim();
   if (!s) return null;
   if (!/^[a-z]+:\/\//i.test(s)) s = `ws://${s}`;
@@ -56,9 +56,11 @@ export function normalizeCoreUrl(input: string): { ws: string; http: string } | 
   // Core listens on 8080 by default; behind TLS (wss) the proxy's 443 is implied
   const hostname = u.hostname.includes(':') && !u.hostname.startsWith('[') ? `[${u.hostname}]` : u.hostname;
   const host = u.port ? `${hostname}:${u.port}` : u.protocol === 'ws:' ? `${hostname}:8080` : hostname;
-  const ws = `${u.protocol}//${host}/ws/viewer`;
+  // a Core started with TALOS_TOKEN: type the address as 192.168.1.20:8080?token=…
+  const token = u.searchParams.get('token') ?? '';
+  const ws = `${u.protocol}//${host}/ws/viewer${token ? `?token=${encodeURIComponent(token)}` : ''}`;
   const http = `${u.protocol === 'wss:' ? 'https:' : 'http:'}//${host}`;
-  return { ws, http };
+  return { ws, http, token };
 }
 
 /** Core sends route geometry as [lat, lon] pairs; accept {lat, lon} too, drop junk. */
@@ -99,7 +101,7 @@ export class CoreClient implements CoreLink {
   private stale = false;
   private lastError: string | undefined;
   private pending = new Map<string, { resolve: (r: Reply) => void; timer: ReturnType<typeof setTimeout> }[]>();
-  readonly urls: { ws: string; http: string } | null;
+  readonly urls: ReturnType<typeof normalizeCoreUrl>;
 
   private on: Listener;
 
@@ -329,7 +331,7 @@ export class CoreClient implements CoreLink {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 5000);
     try {
-      const r = await fetch(`${this.urls.http}/api/hazards`, { signal: ctl.signal });
+      const r = await fetch(`${this.urls.http}/api/hazards`, { signal: ctl.signal, headers: this.urls.token ? { authorization: `Bearer ${this.urls.token}` } : {} });
       if (!r.ok) return [];
       const j = await r.json();
       return Array.isArray(j?.hazards) ? j.hazards.filter((h: Hazard) => Number.isFinite(h?.lat) && Number.isFinite(h?.lon)) : [];

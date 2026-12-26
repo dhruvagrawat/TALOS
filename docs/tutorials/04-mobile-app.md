@@ -90,6 +90,7 @@ The `preview` profile in [`eas.json`](../../apps/mobile/eas.json) produces an AP
 | Problem | Fix |
 | --- | --- |
 | Expo Go: "Project is incompatible with this version of Expo Go" | Update Expo Go from the Play Store; the app targets Expo SDK 58 |
+| Never turns LIVE, and `http://<core>/api/health` in the phone's browser shows `"tokenRequired":true` | Core has `TALOS_TOKEN` set: add it to the address, for example `192.168.1.20:8080?token=…`. Settings shows it masked |
 | QR code opens but loading hangs | Phone and computer aren't on the same network: `npx expo start --tunnel` |
 | Chip stays OFFLINE | Use the address the phone can reach (not `localhost`), check that port 8080 is allowed through the firewall, and try `http://<address>:8080` in the phone's browser |
 | Map tiles are grey | Tiles come from OpenStreetMap over the internet; with no data, the route and car still draw |

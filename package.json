@@ -22,6 +22,7 @@
     "serve:web": "node scripts/serve.mjs",
     "test": "node --test packages/*/test/*.test.js services/*/test/*.test.js apps/web/sim/test/*.test.js",
     "check:docs": "node scripts/check-docs.mjs",
+    "check:site": "node scripts/check-site.mjs",
     "camera:bridge": "node scripts/camera-bridge.mjs",
     "build:web": "node scripts/build-web.mjs",
     "build:brain": "node scripts/build-brain.mjs",

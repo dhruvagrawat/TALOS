@@ -30,11 +30,18 @@ map.on('dragstart', () => (follow = false));
 let ws = null;
 let last = null;
 let httpBase = '';
+let httpToken = ''; // TALOS_TOKEN, when Core asks for one: pass it as ws://host:8080/ws/viewer?token=…
 const thumbs = new Map();
 
 function connect(url) {
   localStorage.setItem('talos.app.core', url);
-  httpBase = url.replace(/^ws/, 'http').replace(/\/ws\/viewer$/, '');
+  try {
+    const u = new URL(url);
+    httpToken = u.searchParams.get('token') ?? '';
+    httpBase = `${u.protocol === 'wss:' ? 'https:' : 'http:'}//${u.host}`;
+  } catch {
+    httpBase = '';
+  }
   ws?.close();
   ws = new WebSocket(url);
   ws.binaryType = 'arraybuffer';
@@ -47,6 +54,7 @@ function connect(url) {
   ws.onclose = () => {
     setConn('offline', 'off');
     $('engage').disabled = true;
+    explainRefusal();
     setTimeout(() => ws?.url === url && connect(url), 3000);
   };
   ws.onmessage = (e) => {
@@ -57,6 +65,17 @@ function connect(url) {
     else if (m.type === 'route' && m.geometry) drawRoute(m.geometry, true);
     else if (m.type === 'reply' && m.ok === false) logEvent({ t: Date.now(), type: 'warn', message: `${m.for}: ${m.reason}` });
   };
+}
+
+// A refused WebSocket looks like any other drop; ask Core why.
+async function explainRefusal() {
+  if (!httpBase) return;
+  try {
+    const h = await (await fetch(`${httpBase}/api/health`)).json();
+    if (h.tokenRequired && !httpToken) setConn('token required', 'off');
+  } catch {
+    /* Core is not reachable at all: "offline" is right */
+  }
 }
 
 function setConn(text, cls) {
@@ -119,7 +138,7 @@ function renderSensors(list) {
   if (el.dataset.ids !== ids) {
     el.dataset.ids = ids;
     el.innerHTML = list
-      .map((s) => `<div class="sensor" data-id="${s.id}"><div class="img">${s.kinds.includes('camera') ? 'waiting for video…' : s.kinds.join(' · ')}</div><div class="meta"><b>${escapeHtml(s.name)}</b><span class="m"></span></div></div>`)
+      .map((s) => `<div class="sensor" data-id="${escapeHtml(s.id)}"><div class="img">${s.kinds.includes('camera') ? 'waiting for video…' : escapeHtml(s.kinds.join(' · '))}</div><div class="meta"><b>${escapeHtml(s.name)}</b><span class="m"></span></div></div>`)
       .join('');
   }
   for (const s of list) {
@@ -153,7 +172,7 @@ function logEvent(ev) {
 // ------------------------------------------------------------------ destination
 function setDestination(lat, lon, label) {
   if (destMarker) destMarker.remove();
-  destMarker = L.marker([lat, lon]).addTo(map).bindPopup(label ?? 'Destination');
+  destMarker = L.marker([lat, lon]).addTo(map).bindPopup(escapeHtml(label ?? 'Destination')); // place names come from OpenStreetMap, which anyone can edit
   send({ type: 'destination', lat, lon });
   follow = true;
 }
@@ -169,7 +188,7 @@ $('q').addEventListener('input', () => {
     const url = `https://nominatim.openstreetmap.org/search?format=json&limit=6&q=${encodeURIComponent(q)}&viewbox=${c.lng - 0.3},${c.lat + 0.3},${c.lng + 0.3},${c.lat - 0.3}`;
     try {
       const res = await (await fetch(url, { headers: { 'accept-language': navigator.language } })).json();
-      $('results').innerHTML = res.map((r) => `<li data-lat="${r.lat}" data-lon="${r.lon}">${escapeHtml(r.display_name)}</li>`).join('') || '<li>No results</li>';
+      $('results').innerHTML = res.map((r) => `<li data-lat="${escapeHtml(r.lat)}" data-lon="${escapeHtml(r.lon)}">${escapeHtml(r.display_name)}</li>`).join('') || '<li>No results</li>';
       $('results').classList.add('open');
     } catch {
       /* offline */
@@ -205,11 +224,11 @@ const HZ_ICON = { pothole: '🕳️', construction: '🚧', accident: '💥', de
 async function loadHazards() {
   if (!httpBase) return;
   try {
-    const { hazards } = await (await fetch(`${httpBase}/api/hazards`)).json();
+    const { hazards } = await (await fetch(`${httpBase}/api/hazards`, { headers: httpToken ? { authorization: `Bearer ${httpToken}` } : {} })).json();
     hazardLayer.clearLayers();
     for (const h of hazards) {
       L.marker([h.lat, h.lon], { icon: L.divIcon({ className: 'hz', html: HZ_ICON[h.type] ?? '⚠️', iconSize: [24, 24] }) })
-        .bindPopup(`<b>${escapeHtml(h.type)}</b><br>${h.count} report(s) from ${h.vehicles} vehicle(s)<br>confidence ${Math.round(h.confidence * 100)}%`)
+        .bindPopup(`<b>${escapeHtml(h.type)}</b><br>${Number(h.count)} report(s) from ${Number(h.vehicles)} vehicle(s)<br>confidence ${Math.round(Number(h.confidence) * 100)}%`)
         .addTo(hazardLayer);
     }
   } catch {

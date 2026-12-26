@@ -20,13 +20,15 @@ class DriveLog:
     zip: zipfile.ZipFile | None = None
 
     @classmethod
-    def open(cls, path: str | Path) -> "DriveLog":
+    def open(cls, path: str | Path) -> DriveLog:
         z = zipfile.ZipFile(path)
         manifest = json.loads(z.read("manifest.json"))
         if manifest.get("format") != FORMAT:
             raise ValueError(f"{path}: not a TALOS drive log (format={manifest.get('format')!r})")
         if manifest.get("version") != VERSION:
-            raise ValueError(f"{path}: unsupported drive-log version {manifest.get('version')} (this reader understands {VERSION})")
+            raise ValueError(
+                f"{path}: unsupported drive-log version {manifest.get('version')} (this reader understands {VERSION})"
+            )
         text = z.read("telemetry.ndjson").decode("utf-8") if "telemetry.ndjson" in z.namelist() else ""
         records = [json.loads(line) for line in text.splitlines() if line.strip()]
         records.sort(key=lambda r: r.get("t", 0))
@@ -80,8 +82,16 @@ class DriveLog:
 
 def write_minimal(path: str | Path, records: list[dict], manifest: dict | None = None) -> Path:
     """Write a small drive log (used by tests and converters)."""
-    man = {"format": FORMAT, "version": VERSION, "id": "test-drive-0001", "createdAt": "2026-01-01T00:00:00Z",
-           "source": {"kind": "other", "app": "talos-ml"}, "cameras": [], "license": "CC-BY-4.0", **(manifest or {})}
+    man = {
+        "format": FORMAT,
+        "version": VERSION,
+        "id": "test-drive-0001",
+        "createdAt": "2026-01-01T00:00:00Z",
+        "source": {"kind": "other", "app": "talos-ml"},
+        "cameras": [],
+        "license": "CC-BY-4.0",
+        **(manifest or {}),
+    }
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("manifest.json", json.dumps(man))

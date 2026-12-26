@@ -64,6 +64,24 @@ jobs:
         run: python3 -m py_compile ml/serve/server.py ml/rag/ride_memory.py
       - name: Build static site
         run: npm run build:web
+      - name: Website markup and links
+        run: npm run check:site -- --static
+
+  site:
+    name: Website in a browser (1440 and 390 px)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Playwright for this job only
+        run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: npm run build:web
+      - name: Console errors, hydration and sideways scrolling on every page
+        run: npm run check:site
 
   ml:
     name: ML (talos_ml, Python ${{ matrix.python }})
@@ -79,6 +97,9 @@ jobs:
           cache: pip
           cache-dependency-path: ml/pyproject.toml
       - run: pip install -e "ml[dev]"
+      - name: Lint and format (ruff)
+        working-directory: ml
+        run: ruff check . && ruff format --check .
       - name: Tests (gym on the real Delhi graph, expert, NumPy policy, data, RAG)
         working-directory: ml
         run: pytest -q

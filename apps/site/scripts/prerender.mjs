@@ -8,6 +8,7 @@
 // Docs are rendered from the repository's markdown (docs/*.md, CONTRIBUTING.md) so the
 // website and GitHub always show the same text.
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Marked } from 'marked';
@@ -173,7 +174,26 @@ function worldStats() {
     metroLines: metro.size || fallback.metroLines,
     metroStations: s.metroStations ?? fallback.metroStations,
     trees: s.trees ?? fallback.trees,
+    network: roadNetwork(),
   };
+}
+
+/** Kilometres of the routable network by road class, summed from the compiled graph's edges.
+ *  Link roads count with their class; living streets with residential. Null without a compiled world. */
+function roadNetwork() {
+  const file = path.join(repoRoot, 'apps/web/sim/worlds/delhi/graph.json.gz');
+  if (!fs.existsSync(file)) return null;
+  const g = JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8'));
+  const dmPerKm = g.unit?.len === 'dm' ? 10_000 : 1000;
+  const group = (c) => (c === 'living_street' ? 'residential' : c === 'road' ? 'unclassified' : c.replace(/_link$/, ''));
+  const km = new Map();
+  g.edges.cls.forEach((c, i) => {
+    const k = group(g.classes[c]);
+    km.set(k, (km.get(k) ?? 0) + g.edges.len[i] / dmPerKm);
+  });
+  const ORDER = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'service'];
+  const byClass = ORDER.filter((k) => km.has(k)).map((k) => ({ cls: k, km: Math.round(km.get(k)) }));
+  return { totalKm: byClass.reduce((a, r) => a + r.km, 0), byClass };
 }
 
 /* ------------------------------------------------------------------ routes + SEO */
@@ -239,7 +259,7 @@ function routes(stats, docs) {
       },
     ],
   }));
-  return [...base, ...docRoutes, { route: '/404', title: 'Not found · TALOS', description: 'This page does not exist.', noindex: true }];
+  return [...base, ...docRoutes, { route: '/404', title: 'Not found · TALOS', description: 'This page does not exist. Try the TALOS documentation, the New Delhi driving simulator or the contribution guide.', noindex: true }];
 }
 
 function head(r) {
@@ -270,7 +290,22 @@ function head(r) {
 /* ------------------------------------------------------------------ main */
 async function main() {
   const template = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
-  const { render } = await import(pathToFileURL(path.join(siteRoot, 'dist-ssr/entry-server.js')).href);
+  // Preload each page's own chunk (and the chunks it imports) so it downloads alongside the entry, not after it.
+  const manifest = JSON.parse(fs.readFileSync(path.join(dist, '.vite/manifest.json'), 'utf8'));
+  const PAGE_SOURCE = { home: 'src/pages/Home.tsx', contribute: 'src/pages/Contribute.tsx', docs: 'src/pages/Docs.tsx', product: 'src/pages/Product.tsx' };
+  const preloads = (key) => {
+    const files = new Set();
+    const visit = (id) => {
+      const chunk = manifest[id];
+      if (!chunk || files.has(chunk.file)) return;
+      files.add(chunk.file);
+      for (const dep of chunk.imports ?? []) visit(dep);
+    };
+    visit(PAGE_SOURCE[key]);
+    return [...files].filter((f) => !template.includes(`/${f}"`)).map((f) => `<link rel="modulepreload" crossorigin href="/${f}" />`).join('');
+  };
+  fs.rmSync(path.join(dist, '.vite'), { recursive: true, force: true }); // build metadata, not for the deployed site
+  const { render, moduleFor } = await import(pathToFileURL(path.join(siteRoot, 'dist-ssr/entry-server.js')).href);
   const stats = worldStats();
 
   const missing = DOCS.filter((d) => !fs.existsSync(path.join(repoRoot, d.file)));
@@ -285,9 +320,9 @@ async function main() {
     // the client gets the same data minus the doc HTML, which it reads back from the DOM
     const clientData = { ...data, doc: r.doc ? { ...r.doc, html: '' } : undefined };
     const page = template
-      .replace('<!--app-head-->', head(r))
+      .replace('<!--app-head-->', head(r) + preloads(moduleFor(data)))
       .replace('<!--app-html-->', html)
-      .replace('<!--app-data-->', `<script>window.__TALOS__=${JSON.stringify(clientData).replace(/</g, '\\u003c')}</script>`);
+      .replace('<!--app-data-->', `<script type="application/json" id="talos-data">${JSON.stringify(clientData).replace(/</g, '\\u003c')}</script>`);
     const out = r.route === '/404' ? path.join(dist, '404.html') : path.join(dist, r.route, 'index.html');
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.writeFileSync(out, page);

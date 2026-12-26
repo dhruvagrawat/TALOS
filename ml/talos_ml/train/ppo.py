@@ -37,11 +37,30 @@ def score(m: dict) -> float:
     return m["success_rate"] - 0.5 * m["collision_rate"] - 0.05 * m["red_violations"] - 0.5 * m["offroad_rate"]
 
 
-def ppo(policy: TorchPolicy, env_factory, total_steps: int = 200_000, n_envs: int = 8, horizon: int = 256,
-        epochs: int = 6, minibatch: int = 1024, lr: float | None = 3e-4, gamma: float = 0.995, lam: float = 0.95,
-        clip: float = 0.2, ent: float = 0.0, target_kl: float = 0.03, eval_every: int = 5, eval_episodes: int = 20,
-        finetune: bool | None = None, critic_warmup: int | None = None, init_std: float | None = None,
-        anchor: float | None = None, reward_scale: float = 0.1, seed: int = 0, log=print) -> list[dict]:
+def ppo(
+    policy: TorchPolicy,
+    env_factory,
+    total_steps: int = 200_000,
+    n_envs: int = 8,
+    horizon: int = 256,
+    epochs: int = 6,
+    minibatch: int = 1024,
+    lr: float | None = 3e-4,
+    gamma: float = 0.995,
+    lam: float = 0.95,
+    clip: float = 0.2,
+    ent: float = 0.0,
+    target_kl: float = 0.03,
+    eval_every: int = 5,
+    eval_episodes: int = 20,
+    finetune: bool | None = None,
+    critic_warmup: int | None = None,
+    init_std: float | None = None,
+    anchor: float | None = None,
+    reward_scale: float = 0.1,
+    seed: int = 0,
+    log=print,
+) -> list[dict]:
     torch = require_torch()
     torch.manual_seed(seed)
     lr = lr or 3e-4
@@ -70,17 +89,22 @@ def ppo(policy: TorchPolicy, env_factory, total_steps: int = 200_000, n_envs: in
         for p_ in ref_actor.parameters():
             p_.requires_grad_(False)
     actor_params = list(policy.actor.parameters()) + [policy.log_std]
-    opt = torch.optim.Adam([
-        {"params": actor_params, "lr": lr / 3 if finetune else lr},
-        {"params": list(policy.critic.parameters()), "lr": lr},
-    ], eps=1e-5)
+    opt = torch.optim.Adam(
+        [
+            {"params": actor_params, "lr": lr / 3 if finetune else lr},
+            {"params": list(policy.critic.parameters()), "lr": lr},
+        ],
+        eps=1e-5,
+    )
     best = None
     if eval_every:
         m = evaluate(env_factory, policy, episodes=eval_episodes)
         m.update(update=0, steps=0, mean_return=None)
         best = (score(m), {k: v.detach().clone() for k, v in policy.state_dict_all().items()}, m)
-        log(f"  start: success {m['success_rate']:.0%}  collisions {m['collision_rate']:.2f}/ep  red {m['red_violations']}  offroad {m['offroad_rate']:.0%}"
-            + (f"  (critic warm-up: {critic_warmup} updates)" if critic_warmup else ""))
+        log(
+            f"  start: success {m['success_rate']:.0%}  collisions {m['collision_rate']:.2f}/ep  red {m['red_violations']}  offroad {m['offroad_rate']:.0%}"
+            + (f"  (critic warm-up: {critic_warmup} updates)" if critic_warmup else "")
+        )
     envs = [env_factory() for _ in range(n_envs)]
     obs = np.stack([e.reset(seed=seed * 1000 + i)[0] for i, e in enumerate(envs)])
     ep_seed = seed * 1000 + n_envs
@@ -140,13 +164,12 @@ def ppo(policy: TorchPolicy, env_factory, total_steps: int = 200_000, n_envs: in
         b_adv = torch.as_tensor(adv.reshape(-1))
         b_adv = (b_adv - b_adv.mean()) / (b_adv.std() + 1e-8)
         b_ret = torch.as_tensor(ret.reshape(-1))
-        b_v = torch.as_tensor(V[:-1].reshape(-1))
         n = len(b_o)
         kl_stop = False
         for _ in range(epochs):
             perm = torch.randperm(n)
             for i in range(0, n, minibatch):
-                idx = perm[i:i + minibatch]
+                idx = perm[i : i + minibatch]
                 d = dist(b_o[idx])
                 lp = d.log_prob(b_a[idx]).sum(-1)
                 ratio = (lp - b_lp[idx]).exp()
@@ -185,18 +208,24 @@ def ppo(policy: TorchPolicy, env_factory, total_steps: int = 200_000, n_envs: in
         mean_ret = float(np.mean(returns_window[-50:])) if returns_window else None
         ret_txt = f"{mean_ret:7.2f}" if mean_ret is not None else "      —"
         phase = "  (critic warm-up)" if u < critic_warmup else ""
-        log(f"  update {u + 1}/{updates}  steps {steps:,}  return {ret_txt}  std {policy.log_std.exp().detach().numpy().round(3)}  "
-            f"{steps / (time.time() - t0):,.0f} steps/s{phase}")
+        log(
+            f"  update {u + 1}/{updates}  steps {steps:,}  return {ret_txt}  std {policy.log_std.exp().detach().numpy().round(3)}  "
+            f"{steps / (time.time() - t0):,.0f} steps/s{phase}"
+        )
         if eval_every and ((u + 1) % eval_every == 0 or u == updates - 1) and u >= critic_warmup:
             m = evaluate(env_factory, policy, episodes=eval_episodes)
             m.update(update=u + 1, steps=steps, mean_return=mean_ret)
             history.append(m)
-            log(f"  eval: success {m['success_rate']:.0%}  collisions {m['collision_rate']:.2f}/ep  red {m['red_violations']}  offroad {m['offroad_rate']:.0%}")
+            log(
+                f"  eval: success {m['success_rate']:.0%}  collisions {m['collision_rate']:.2f}/ep  red {m['red_violations']}  offroad {m['offroad_rate']:.0%}"
+            )
             if best is None or score(m) > best[0]:
                 best = (score(m), {k: v.detach().clone() for k, v in policy.state_dict_all().items()}, m)
     if best is not None:
         policy.load_state_dict_all(best[1])
         b = best[2]
-        log(f"  keeping the best checkpoint: update {b['update']} (success {b['success_rate']:.0%}, collisions {b['collision_rate']:.2f}/ep)")
+        log(
+            f"  keeping the best checkpoint: update {b['update']} (success {b['success_rate']:.0%}, collisions {b['collision_rate']:.2f}/ep)"
+        )
         history.append({**b, "selected": True})
     return history

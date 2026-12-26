@@ -39,12 +39,12 @@ export class SensorHub {
       name: String(hello.name ?? id).slice(0, 60),
       source: String(hello.source ?? 'unknown').slice(0, 40), // phone | dashcam | gopro | ipcam | sim
       position,
-      kinds: Array.isArray(hello.kinds) ? hello.kinds : ['camera'],
+      kinds: sensorKinds(hello.kinds),
       width: clampInt(hello.width, 64, 3840, 1280),
       height: clampInt(hello.height, 64, 2160, 720),
       fov: Number(hello.fov) > 10 && Number(hello.fov) < 200 ? Number(hello.fov) : 70,
-      mount: { ...preset, ...(hello.mount ?? {}) },
-      priority: Number(hello.priority ?? preset.priority),
+      mount: { ...preset, ...numericFields(hello.mount, preset) },
+      priority: Number.isFinite(Number(hello.priority)) ? Number(hello.priority) : preset.priority,
       onDeviceDetection: !!hello.onDeviceDetection,
       ws,
       connectedAt: Date.now(),
@@ -172,4 +172,21 @@ const round = (v, d) => Math.round(v * 10 ** d) / 10 ** d;
 function clampInt(v, lo, hi, d) {
   const n = Math.round(Number(v));
   return Number.isFinite(n) ? clamp(n, lo, hi) : d;
+}
+
+const SENSOR_KINDS = ['camera', 'gnss', 'imu', 'can', 'lidar', 'radar'];
+
+/** Only known kinds survive: they are shown in dashboards and drive routing of samples. */
+function sensorKinds(kinds) {
+  if (!Array.isArray(kinds)) return ['camera'];
+  const out = [...new Set(kinds.filter((k) => SENSOR_KINDS.includes(k)))];
+  return out.length ? out : ['camera'];
+}
+
+/** Mount overrides from a client: only the preset's own keys, and only finite numbers. */
+function numericFields(mount, preset) {
+  if (!mount || typeof mount !== 'object') return {};
+  const out = {};
+  for (const k of Object.keys(preset)) if (Number.isFinite(Number(mount[k])) && mount[k] !== null && mount[k] !== '') out[k] = Number(mount[k]);
+  return out;
 }

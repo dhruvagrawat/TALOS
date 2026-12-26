@@ -4,11 +4,12 @@ import { toBase64 } from '../src/lib/base64.ts';
 import { normalizeCoreUrl, toLatLonList } from '../src/lib/core.ts';
 
 test('core address: what people actually type', () => {
-  assert.deepEqual(normalizeCoreUrl('192.168.1.20'), { ws: 'ws://192.168.1.20:8080/ws/viewer', http: 'http://192.168.1.20:8080' });
-  assert.deepEqual(normalizeCoreUrl(' 192.168.1.20:9000 '), { ws: 'ws://192.168.1.20:9000/ws/viewer', http: 'http://192.168.1.20:9000' });
-  assert.deepEqual(normalizeCoreUrl('http://talos.local:8080/'), { ws: 'ws://talos.local:8080/ws/viewer', http: 'http://talos.local:8080' });
-  assert.deepEqual(normalizeCoreUrl('ws://10.0.0.2:8080/ws/viewer'), { ws: 'ws://10.0.0.2:8080/ws/viewer', http: 'http://10.0.0.2:8080' });
-  assert.deepEqual(normalizeCoreUrl('https://car.example.org'), { ws: 'wss://car.example.org/ws/viewer', http: 'https://car.example.org' });
+  assert.deepEqual(normalizeCoreUrl('192.168.1.20'), { ws: 'ws://192.168.1.20:8080/ws/viewer', http: 'http://192.168.1.20:8080', token: '' });
+  assert.deepEqual(normalizeCoreUrl(' 192.168.1.20:9000 '), { ws: 'ws://192.168.1.20:9000/ws/viewer', http: 'http://192.168.1.20:9000', token: '' });
+  assert.deepEqual(normalizeCoreUrl('http://talos.local:8080/'), { ws: 'ws://talos.local:8080/ws/viewer', http: 'http://talos.local:8080', token: '' });
+  assert.deepEqual(normalizeCoreUrl('ws://10.0.0.2:8080/ws/viewer'), { ws: 'ws://10.0.0.2:8080/ws/viewer', http: 'http://10.0.0.2:8080', token: '' });
+  assert.deepEqual(normalizeCoreUrl('https://car.example.org'), { ws: 'wss://car.example.org/ws/viewer', http: 'https://car.example.org', token: '' });
+  assert.deepEqual(normalizeCoreUrl('192.168.1.20:8080?token=a b'), { ws: 'ws://192.168.1.20:8080/ws/viewer?token=a%20b', http: 'http://192.168.1.20:8080', token: 'a b' });
   assert.equal(normalizeCoreUrl(''), null);
   assert.equal(normalizeCoreUrl('   '), null);
   assert.equal(normalizeCoreUrl('http://'), null);

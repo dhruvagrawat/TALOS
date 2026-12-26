@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable
 
 import numpy as np
 
@@ -28,16 +28,24 @@ class Dataset:
         np.savez_compressed(path, obs=self.obs, act=self.act)
 
     @classmethod
-    def load(cls, path) -> "Dataset":
+    def load(cls, path) -> Dataset:
         z = np.load(path)
         return cls(z["obs"], z["act"])
 
-    def __add__(self, other: "Dataset") -> "Dataset":
+    def __add__(self, other: Dataset) -> Dataset:
         return Dataset(np.concatenate([self.obs, other.obs]), np.concatenate([self.act, other.act]))
 
 
-def run_episode(env: DrivingEnv, policy, seed: int, label: Expert | None = None, beta: float = 0.0,
-                noise: float = 0.0, rng: np.random.Generator | None = None, record: bool = False):
+def run_episode(
+    env: DrivingEnv,
+    policy,
+    seed: int,
+    label: Expert | None = None,
+    beta: float = 0.0,
+    noise: float = 0.0,
+    rng: np.random.Generator | None = None,
+    record: bool = False,
+):
     """One episode. With ``label`` every visited state is labelled by the expert (DAgger);
     ``beta`` is the probability the expert, not the policy, drives each step; ``noise`` adds
     Gaussian noise to the executed action only (DART), so the data covers recoveries."""

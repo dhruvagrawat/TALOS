@@ -1,12 +1,10 @@
-import { Home } from './pages/Home';
-import { Contribute } from './pages/Contribute';
-import { DocsIndex, DocView } from './pages/Docs';
-import { Ai, Data, Mobile, NotFound, Simulator } from './pages/Product';
+import type { PageModule } from './routes';
 import type { PageData } from './types';
 
-/** Every route is prerendered to static HTML; this picks the page for one. */
-export function App({ data }: { data: PageData }) {
+/** Every route is prerendered to static HTML; this picks the page for one from its loaded module. */
+export function App({ data, pages }: { data: PageData; pages: PageModule }) {
   const { route, stats, docsNav, doc } = data;
+  const { Home, Contribute, DocsIndex, DocView, Simulator, Data, Ai, Mobile, NotFound } = pages;
   if (doc) return <DocView doc={doc} nav={docsNav} />;
   switch (route) {
     case '/':

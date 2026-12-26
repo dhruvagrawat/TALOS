@@ -1,9 +1,9 @@
 """Vision tools that need OpenCV / Ultralytics (``pip install talos-ml[vision]``).
 
-  autolabel  run a pretrained detector over drive-log frames → a YOLO-format dataset
-             (pseudo-labels; review the low-confidence ones before training on them)
-  blur       blur faces and number plates in frames before they are published
-  calibrate  pinhole intrinsics + distortion from checkerboard photos
+autolabel  run a pretrained detector over drive-log frames → a YOLO-format dataset
+           (pseudo-labels; review the low-confidence ones before training on them)
+blur       blur faces and number plates in frames before they are published
+calibrate  pinhole intrinsics + distortion from checkerboard photos
 """
 
 from __future__ import annotations
@@ -16,7 +16,16 @@ import numpy as np
 from .tdl import DriveLog
 
 #: detector classes TALOS cares about (COCO ids) → dataset ids
-CLASSES = {0: ("person", 0), 1: ("bicycle", 1), 2: ("car", 2), 3: ("motorcycle", 3), 5: ("bus", 4), 7: ("truck", 5), 9: ("traffic light", 6), 11: ("stop sign", 7)}
+CLASSES = {
+    0: ("person", 0),
+    1: ("bicycle", 1),
+    2: ("car", 2),
+    3: ("motorcycle", 3),
+    5: ("bus", 4),
+    7: ("truck", 5),
+    9: ("traffic light", 6),
+    11: ("stop sign", 7),
+}
 
 
 def _cv2():
@@ -27,7 +36,9 @@ def _cv2():
     return cv2
 
 
-def autolabel(logs: list[str], out: str, model: str = "yolo11n.pt", conf: float = 0.35, val_every: int = 10, log=print) -> dict:
+def autolabel(
+    logs: list[str], out: str, model: str = "yolo11n.pt", conf: float = 0.35, val_every: int = 10, log=print
+) -> dict:
     cv2 = _cv2()
     try:
         from ultralytics import YOLO
@@ -53,7 +64,9 @@ def autolabel(logs: list[str], out: str, model: str = "yolo11n.pt", conf: float 
                 if c not in CLASSES:
                     continue
                 x1, y1, x2, y2 = b.xyxy[0].tolist()
-                lines.append(f"{CLASSES[c][1]} {(x1 + x2) / 2 / w:.6f} {(y1 + y2) / 2 / h:.6f} {(x2 - x1) / w:.6f} {(y2 - y1) / h:.6f}")
+                lines.append(
+                    f"{CLASSES[c][1]} {(x1 + x2) / 2 / w:.6f} {(y1 + y2) / 2 / h:.6f} {(x2 - x1) / w:.6f} {(y2 - y1) / h:.6f}"
+                )
             split = "val" if n % val_every == 0 else "train"
             name = f"{dl.manifest['id']}_{rec.get('camera', 'cam')}_{rec['index']:06d}"
             cv2.imwrite(str(root / "images" / split / f"{name}.jpg"), img)
@@ -62,7 +75,9 @@ def autolabel(logs: list[str], out: str, model: str = "yolo11n.pt", conf: float 
             boxes += len(lines)
         log(f"  {path}: {n} frames so far, {boxes} boxes")
     names = {i: name for _, (name, i) in CLASSES.items()}
-    (root / "data.yaml").write_text(f"path: {root.resolve()}\ntrain: images/train\nval: images/val\nnames: {json.dumps(names)}\n")
+    (root / "data.yaml").write_text(
+        f"path: {root.resolve()}\ntrain: images/train\nval: images/val\nnames: {json.dumps(names)}\n"
+    )
     return {"frames": n, "boxes": boxes, "dataset": str(root / "data.yaml")}
 
 
@@ -84,10 +99,10 @@ def blur_image(img: np.ndarray, plate_model: str | None = None) -> tuple[np.ndar
     for x, y, w, h in regions:
         pad = int(0.15 * max(w, h))
         x0, y0 = max(0, x - pad), max(0, y - pad)
-        roi = img[y0:y + h + pad, x0:x + w + pad]
+        roi = img[y0 : y + h + pad, x0 : x + w + pad]
         if roi.size:
             k = max(15, (max(w, h) // 3) | 1)
-            img[y0:y + h + pad, x0:x + w + pad] = cv2.GaussianBlur(roi, (k, k), 0)
+            img[y0 : y + h + pad, x0 : x + w + pad] = cv2.GaussianBlur(roi, (k, k), 0)
     return img, len(regions)
 
 
@@ -104,14 +119,20 @@ def blur_log(path: str, out: str, plate_model: str | None = None) -> dict:
                 m = json.loads(data)
                 m.setdefault("privacy", {})["blurred"] = True
                 data = json.dumps(m).encode()
-            elif item.filename.startswith("frames/") and item.filename.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+            elif item.filename.startswith("frames/") and item.filename.lower().endswith(
+                (".jpg", ".jpeg", ".png", ".webp")
+            ):
                 img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
                 if img is not None:
                     img, n = blur_image(img, plate_model)
                     total += n
                     frames += 1
                     data = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 90])[1].tobytes()
-            zout.writestr(item.filename, data, compress_type=zipfile.ZIP_STORED if item.filename.startswith("frames/") else zipfile.ZIP_DEFLATED)
+            zout.writestr(
+                item.filename,
+                data,
+                compress_type=zipfile.ZIP_STORED if item.filename.startswith("frames/") else zipfile.ZIP_DEFLATED,
+            )
     return {"frames": frames, "regions_blurred": total, "out": out}
 
 
@@ -124,7 +145,7 @@ def calibrate(images: list[str], board: tuple[int, int] = (9, 6), square_mm: flo
     """
     cv2 = _cv2()
     objp = np.zeros((board[0] * board[1], 3), np.float32)
-    objp[:, :2] = np.mgrid[0:board[0], 0:board[1]].T.reshape(-1, 2) * square_mm / 1000.0
+    objp[:, :2] = np.mgrid[0 : board[0], 0 : board[1]].T.reshape(-1, 2) * square_mm / 1000.0
     obj_pts, img_pts, size, used = [], [], None, 0
     for f in images:
         img = cv2.imread(f, cv2.IMREAD_GRAYSCALE)
@@ -134,7 +155,9 @@ def calibrate(images: list[str], board: tuple[int, int] = (9, 6), square_mm: flo
         ok, corners = cv2.findChessboardCorners(img, board, cv2.CALIB_CB_ADAPTIVE_THRESH + cv2.CALIB_CB_NORMALIZE_IMAGE)
         if not ok:
             continue
-        corners = cv2.cornerSubPix(img, corners, (11, 11), (-1, -1), (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 1e-3))
+        corners = cv2.cornerSubPix(
+            img, corners, (11, 11), (-1, -1), (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 1e-3)
+        )
         obj_pts.append(objp)
         img_pts.append(corners)
         used += 1
@@ -143,6 +166,21 @@ def calibrate(images: list[str], board: tuple[int, int] = (9, 6), square_mm: flo
     rms, K, dist, _, _ = cv2.calibrateCamera(obj_pts, img_pts, size, None, None)
     k1, k2, p1, p2, k3 = dist.ravel()[:5]
     fov = 2 * np.degrees(np.arctan(size[0] / (2 * K[0, 0])))
-    return {"width": size[0], "height": size[1], "fov": round(float(fov), 2), "rms_px": round(float(rms), 3), "images_used": used,
-            "intrinsics": {"fx": round(float(K[0, 0]), 2), "fy": round(float(K[1, 1]), 2), "cx": round(float(K[0, 2]), 2), "cy": round(float(K[1, 2]), 2),
-                           "k1": round(float(k1), 5), "k2": round(float(k2), 5), "p1": round(float(p1), 5), "p2": round(float(p2), 5), "k3": round(float(k3), 5)}}
+    return {
+        "width": size[0],
+        "height": size[1],
+        "fov": round(float(fov), 2),
+        "rms_px": round(float(rms), 3),
+        "images_used": used,
+        "intrinsics": {
+            "fx": round(float(K[0, 0]), 2),
+            "fy": round(float(K[1, 1]), 2),
+            "cx": round(float(K[0, 2]), 2),
+            "cy": round(float(K[1, 2]), 2),
+            "k1": round(float(k1), 5),
+            "k2": round(float(k2), 5),
+            "p1": round(float(p1), 5),
+            "p2": round(float(p2), 5),
+            "k3": round(float(k3), 5),
+        },
+    }

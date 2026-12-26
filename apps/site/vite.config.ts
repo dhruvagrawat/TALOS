@@ -4,6 +4,6 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  build: { outDir: 'dist', emptyOutDir: true, assetsDir: '_assets', sourcemap: false },
-  ssr: { noExternal: ['motion', 'lucide-react'] },
+  build: { outDir: 'dist', emptyOutDir: true, assetsDir: '_assets', sourcemap: false, manifest: true },
+  ssr: { noExternal: ['lucide-react'] },
 });

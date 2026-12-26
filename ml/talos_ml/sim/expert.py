@@ -86,9 +86,7 @@ class Expert:
             gap = lead.s - s - lead.length / 2 - o["egoHalfLength"]
             leads.append((gap, lead.v, "FOLLOW"))
             closing = v - lead.v
-            if gap > 0 and closing > 0.5 and gap / closing < o["aebTtc"]:
-                aeb = True
-            elif gap <= 0.3 and v > 0.5:
+            if gap > 0 and closing > 0.5 and gap / closing < o["aebTtc"] or gap <= 0.3 and v > 0.5:
                 aeb = True
         for p in env.peds:
             if p.done or not p.walking:

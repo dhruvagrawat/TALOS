@@ -13,6 +13,7 @@ It uses BM25 + an optional geographic filter: no GPU, no embeddings service need
 Swap `score()` for vector search (e.g. sentence-transformers + FAISS) once the
 fleet is large — the card format stays the same and can be fed to an LLM as context.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -44,7 +45,11 @@ def cards(path: Path):
             yield {"text": text, "at": where, "record": r}
             for e in r.get("events", []):
                 if e.get("at"):
-                    yield {"text": f"event {e.get('type')} {(e.get('detail') or {}).get('cls', '')} during ride {r.get('id')}", "at": e["at"], "record": e}
+                    yield {
+                        "text": f"event {e.get('type')} {(e.get('detail') or {}).get('cls', '')} during ride {r.get('id')}",
+                        "at": e["at"],
+                        "record": e,
+                    }
         elif r.get("kind") == "hazard":
             yield {"text": f"hazard {r.get('type')} reported: {r.get('note', '')}", "at": r.get("at"), "record": r}
 

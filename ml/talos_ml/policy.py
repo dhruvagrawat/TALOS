@@ -19,7 +19,7 @@ DEFAULT_HIDDEN = (128, 128)
 
 def require_torch():
     try:
-        import torch  # noqa: F401
+        import torch
     except ImportError as e:  # pragma: no cover - depends on the environment
         raise SystemExit(
             "PyTorch is needed for training. CPU wheels are enough:\n"
@@ -101,12 +101,19 @@ class TorchPolicy:
             weights[f"W{i}"] = m.weight.detach().numpy().T.astype(np.float32)
             weights[f"b{i}"] = m.bias.detach().numpy().astype(np.float32)
         np.savez(d / "policy.npz", **weights)
-        info = {"obs_dim": OBS_DIM, "act_dim": ACT_DIM, "hidden": list(self.hidden), "activation": "tanh", "output": "tanh", **(meta or {})}
+        info = {
+            "obs_dim": OBS_DIM,
+            "act_dim": ACT_DIM,
+            "hidden": list(self.hidden),
+            "activation": "tanh",
+            "output": "tanh",
+            **(meta or {}),
+        }
         (d / "model.json").write_text(json.dumps(info, indent=2))
         return d
 
     @classmethod
-    def load(cls, path: str | Path, with_value: bool = False) -> "TorchPolicy":
+    def load(cls, path: str | Path, with_value: bool = False) -> TorchPolicy:
         torch = require_torch()
         d = Path(path)
         state = torch.load(d / "policy.pt" if d.is_dir() else d, map_location="cpu", weights_only=False)

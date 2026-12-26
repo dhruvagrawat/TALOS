@@ -39,17 +39,29 @@ def gate(candidate: dict, current: dict | None) -> tuple[bool, list[str]]:
         reasons.append(("pass  " if cond else "FAIL  ") + msg)
 
     c, m = candidate, current
-    check(c["collision_rate"] <= m["collision_rate"], f"collisions/episode {c['collision_rate']} ≤ {m['collision_rate']}")
-    check(c["red_violations"] <= m["red_violations"], f"red-light violations {c['red_violations']} ≤ {m['red_violations']}")
+    check(
+        c["collision_rate"] <= m["collision_rate"], f"collisions/episode {c['collision_rate']} ≤ {m['collision_rate']}"
+    )
+    check(
+        c["red_violations"] <= m["red_violations"],
+        f"red-light violations {c['red_violations']} ≤ {m['red_violations']}",
+    )
     check(c["offroad_rate"] <= m["offroad_rate"], f"off-road rate {c['offroad_rate']} ≤ {m['offroad_rate']}")
-    check(c["success_rate"] >= m["success_rate"] - 0.02, f"success rate {c['success_rate']} ≥ {m['success_rate']} − 0.02")
+    check(
+        c["success_rate"] >= m["success_rate"] - 0.02, f"success rate {c['success_rate']} ≥ {m['success_rate']} − 0.02"
+    )
     check(c["rms_jerk"] <= m["rms_jerk"] * 1.10, f"RMS jerk {c['rms_jerk']} ≤ {m['rms_jerk']} × 1.10")
     return ok, reasons
 
 
 def register(run_dir: str | Path, metrics: dict, promote: bool, path: Path = REGISTRY) -> dict:
     reg = load(path)
-    entry = {"run": str(run_dir), "metrics": metrics, "registered_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "promoted": promote}
+    entry = {
+        "run": str(run_dir),
+        "metrics": metrics,
+        "registered_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "promoted": promote,
+    }
     reg["models"].append(entry)
     if promote:
         reg["current"] = entry

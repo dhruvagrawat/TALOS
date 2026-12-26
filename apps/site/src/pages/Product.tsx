@@ -1,20 +1,17 @@
 import type { ReactNode } from 'react';
 import { ArrowRight, ArrowUpRight, Keyboard, Gamepad2, Gauge, TrafficCone, Layers, Satellite, Car, Users, Moon, FileArchive, Braces, Image, Activity, Bot, BrainCircuit, Database, LineChart, Search, Boxes, ShieldCheck, Smartphone, Map as MapIcon, Video, Bell, Hand, Wifi } from 'lucide-react';
 import { Page } from '../components/layout';
-import { Badge, Button, Clip, CodeBlock, Frame, Reveal, SectionHeading, SpotlightCard } from '../components/ui/primitives';
+import { Badge, Button, Clip, CodeBlock, Frame, SectionHeading } from '../components/ui/primitives';
 import { LINKS, SITE } from '../lib/site';
 import type { WorldStats } from '../types';
 
-function Hero({ eyebrow, title, children, actions, path }: { eyebrow: string; title: ReactNode; children: ReactNode; actions: ReactNode; path: string }) {
-  void path;
+function Hero({ eyebrow, title, children, actions }: { eyebrow: string; title: ReactNode; children: ReactNode; actions: ReactNode }) {
   return (
-    <section className="relative overflow-hidden pt-32 sm:pt-40">
-      <div aria-hidden className="bg-grid mask-radial pointer-events-none absolute inset-0 opacity-60" />
-      <div aria-hidden className="pointer-events-none absolute left-1/2 top-[-300px] h-[600px] w-[1000px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(46,230,214,0.12),transparent)]" />
-      <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
-        <Badge tone="accent">{eyebrow}</Badge>
-        <h1 className="mt-6 max-w-4xl text-balance font-display text-5xl font-bold leading-[1.03] tracking-tight text-white sm:text-6xl">{title}</h1>
-        <p className="mt-6 max-w-2xl text-lg leading-relaxed text-fg-2">{children}</p>
+    <section className="pt-28 sm:pt-36">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <Badge>{eyebrow}</Badge>
+        <h1 className="mt-6 max-w-4xl text-balance font-display text-[2.4rem] font-bold leading-[1.05] tracking-tight text-white sm:text-[3.4rem]">{title}</h1>
+        <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-fg-2">{children}</p>
         <div className="mt-9 flex flex-wrap gap-3">{actions}</div>
       </div>
     </section>
@@ -23,17 +20,19 @@ function Hero({ eyebrow, title, children, actions, path }: { eyebrow: string; ti
 
 function Grid({ items }: { items: { icon: ReactNode; t: string; d: string }[] }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map((it, i) => (
-        <Reveal key={it.t} delay={i * 0.03}>
-          <SpotlightCard className="h-full p-6">
-            <span className="grid size-9 place-items-center rounded-lg border border-accent/25 bg-accent/10 text-accent">{it.icon}</span>
-            <h3 className="mt-4 text-[16.5px] font-semibold text-white">{it.t}</h3>
-            <p className="mt-2 text-[14px] leading-relaxed text-fg-2">{it.d}</p>
-          </SpotlightCard>
-        </Reveal>
+    <dl className="grid grid-cols-1 gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
+      {items.map((it) => (
+        <div key={it.t} className="border-t border-line py-5">
+          <dt className="flex items-center gap-2.5 text-[16px] font-semibold text-white">
+            <span aria-hidden className="text-fg-2">
+              {it.icon}
+            </span>
+            {it.t}
+          </dt>
+          <dd className="mt-2 text-[14px] leading-relaxed text-fg-2">{it.d}</dd>
+        </div>
       ))}
-    </div>
+    </dl>
   );
 }
 
@@ -42,7 +41,6 @@ export function Simulator({ stats }: { stats: WorldStats }) {
   return (
     <Page path="/simulator/">
       <Hero
-        path="/simulator/"
         eyebrow="Simulator"
         title="New Delhi, to scale, in a browser tab."
         actions={
@@ -82,7 +80,7 @@ export function Simulator({ stats }: { stats: WorldStats }) {
         </div>
       </section>
       <section className="mx-auto mt-28 max-w-7xl px-5 sm:px-8">
-        <div className="grid gap-12 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
           <SectionHeading eyebrow="Telemetry" title="Everything the car knows, on two rails.">
             The left rail is the vehicle: speed against the posted limit, rpm, gear, pedal positions, steering wheel angle, the g-g diagram, grade, which deck you are on, fuel use, heading and position. The right rail is the autopilot: planner mode, target speed, the lead vehicle, the next signal with its countdown, the next turn, all four camera feeds with detection boxes, and every tracked object with range and time-to-collision.
           </SectionHeading>
@@ -99,7 +97,7 @@ delhi.html?lowres&noshadows         # for slower laptops`}
             />
             <p className="text-[14px] text-mute">
               Build another city: <code className="font-mono text-fg-2">npm run osm:fetch</code> and <code className="font-mono text-fg-2">npm run osm:compile</code> with a new entry in <code className="font-mono text-fg-2">tools/osm/regions.json</code>. See the{' '}
-              <a className="text-accent" href="/docs/delhi-simulator/">
+              <a className="text-engaged underline-offset-4 hover:underline" href="/docs/delhi-simulator/">
                 simulator docs
               </a>
               .
@@ -117,7 +115,6 @@ export function Data() {
   return (
     <Page path="/data/">
       <Hero
-        path="/data/"
         eyebrow="TALOS Drive Log · v1"
         title="One open format for every drive."
         actions={
@@ -134,8 +131,8 @@ export function Data() {
         A <code className="font-mono text-[0.9em] text-white">.talos.zip</code> holds a manifest, newline-delimited JSON telemetry and the camera frames or videos. Phones, dashcams, real cars and the simulator all write the same thing, so every tool and model works on every source.
       </Hero>
       <section className="mx-auto mt-20 max-w-7xl px-5 sm:px-8">
-        <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
-          <div className="rounded-2xl border border-line bg-ink-2 p-6 font-mono text-[13px] leading-7 text-fg-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.2fr]">
+          <div className="rounded-[var(--radius-panel)] border border-line bg-ink-2 p-6 font-mono text-[13px] leading-7 text-fg-2">
             <div className="text-white">ring-road.talos.zip</div>
             <div>├─ manifest.json <span className="text-mute"># who, what, cameras, calibration, licence</span></div>
             <div>├─ telemetry.ndjson <span className="text-mute"># one record per line, t in ms</span></div>
@@ -176,7 +173,6 @@ export function Ai() {
   return (
     <Page path="/ai/">
       <Hero
-        path="/ai/"
         eyebrow="AI / ML · runs on a laptop"
         title="Train, evaluate and ship driving models without a datacentre."
         actions={
@@ -205,7 +201,7 @@ export function Ai() {
         />
       </section>
       <section className="mx-auto mt-24 max-w-7xl px-5 sm:px-8">
-        <div className="grid gap-10 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
           <SectionHeading eyebrow="Quick start" title="From zero to a trained policy.">
             The defaults are sized for a laptop: tens of thousands of samples, small networks, minutes per run. Scale up with flags when you have the hardware.
           </SectionHeading>
@@ -234,7 +230,6 @@ export function Mobile() {
   return (
     <Page path="/mobile/">
       <Hero
-        path="/mobile/"
         eyebrow="Android · Expo Go"
         title="The cockpit for your TALOS car."
         actions={
@@ -260,7 +255,7 @@ export function Mobile() {
             { src: 'record', t: 'Record', d: 'Calibrate, record, score, upload' },
           ].map((x) => (
             <figure key={x.src} className="w-[62vw] max-w-[260px] shrink-0 snap-center sm:w-auto sm:max-w-none">
-              <div className="rounded-[2rem] border border-line-2 bg-ink-2 p-2 shadow-[0_30px_80px_-30px_rgba(46,230,214,0.25)]">
+              <div className="rounded-[var(--radius-media)] border border-line-2 bg-ink-2 p-2">
                 <img
                   src={`/media/mobile-${x.src}.jpg`}
                   alt={`TALOS app, ${x.t} screen: ${x.d.toLowerCase()}`}
@@ -305,7 +300,7 @@ export function NotFound() {
     <Page path="/404">
       <section className="mx-auto grid min-h-[70vh] max-w-3xl place-items-center px-5 pt-24 text-center">
         <div>
-          <div className="font-mono text-sm text-accent">404 · route not found</div>
+          <div className="font-mono text-sm text-signal">404 · route not found</div>
           <h1 className="mt-4 font-display text-5xl font-bold text-white">Wrong turn.</h1>
           <p className="mt-4 text-fg-2">The planner could not find a path to this page.</p>
           <div className="mt-8 flex justify-center gap-3">
