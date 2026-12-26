@@ -108,9 +108,9 @@ if (chromium) {
       p.on('pageerror', (e) => errors.push(e.message));
       p.on('console', (m) => m.type() === 'error' && !/status of 404/.test(m.text()) && errors.push(m.text()));
       await p.goto(base + page, { waitUntil: 'networkidle' });
-      const r = await p.evaluate(() => ({ overflow: document.documentElement.scrollWidth - innerWidth, rendered: (document.getElementById('root')?.children.length ?? 0) > 0 }));
+      const r = await p.evaluate(() => ({ overflow: document.documentElement.scrollWidth - innerWidth, rendered: !document.getElementById('root') || document.getElementById('root').children.length > 0 }));
       if (r.overflow > 1) fail(`${page} @${width}`, `scrolls sideways by ${r.overflow} px`);
-      if (!r.rendered) fail(`${page} @${width}`, 'did not render');
+      if (!r.rendered) fail(`${page} @${width}`, 'did not render'); // plain HTML pages (no #root) only get the other checks
       for (const e of errors) fail(`${page} @${width}`, `console: ${e.slice(0, 160)}`);
       await p.close();
     }
